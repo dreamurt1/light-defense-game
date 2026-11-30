@@ -83,9 +83,9 @@
   - **도토**: 대기 팩 512(꼬리 포함 실루엣 가운데로 옴 → 방향별 몸 기준점 `anchorX`), 키 95px(셋 중 가장 작게), 뒤집기 허용.
   - **친구 걷기** = 방향마다 4장, 첫 장 = 그 방향 대기 그림 그대로, 한 바퀴로 이어짐. 박자 f01 f01 · f02 · f03 · f04 f04(토리 6.5칸/초 = 끝까지 밀면 깡충 한 번 약 0.56초, 도토 6칸/초 약 0.6초). 그림 목표: 뜨는 높이 약 6px, 눈 높이 ±6px, 귀 끝 ±15px, 눈은 f01과 같게. **눈 색은 그림 생성으로 고치지 않는다**(다시 그릴 때마다 속눈썹이 바뀜) → 눈 픽셀만 f01 색으로 옮기는 `hand-offs/chatgpt-tori-eye-fix-26-1118-1600/tori_eye_fix.py`를 ChatGPT가 돌려 `RESULT: ALL OK`로.
   - **받은 상태**(2026-11-18): 토리 대기 8 + 걷기 7방향(45°·90°·135°·180°·225°·270°·315°, 눈 색은 대기와 같게 고침 — 225°·270°·315°는 받은 시트를 Claude가 잘라 맞춤, f01 = 시트 첫 장), **0° 앞모습 걷기 = 2026-11-24 ChatGPT 다시 그림**(재의뢰서 `hand-offs/chatgpt-tori-front-walk-26-1119-0106/` 그대로, 눈 한 겹·`tori_eye_fix.py` RESULT: ALL OK, 기획 세션 15:50 통과 — 이제 8방향 모두 받은 그림). 90°·270° 머리 출렁임은 목표보다 큼. 점검 `Tori_Walk_8D_4Frames_Pack/notes/eyefix_left_sheet_claude_check.md`. 도토 대기 8 + 걷기 8방향(받은 시트 두 장을 Claude가 잘라 맞춤, 225·270·315°는 뒤집기, f01 = 시트 첫 장 — `Doto_Walk_8D_4Frames_Pack/notes/README_claude.md`). 친구 시트 = `src/art/friendSheet.ts`(`FRIEND_PACKS`), 팩 = `reference/<Tori|Doto>_8_Direction_Pack/`, 점검 기록은 각 팩의 `README_claude.md`·`notes/`.
-- **적**: 호스틸 박쥐 `bat`·웨어울프 `werewolf`·뱀파이어 `vampire` / 잃어버린 주민 개구리 `frog`·고슴도치 `hedgehog`·레서판다 `redpanda` / 패시브 올빼미 `owl`·나방 `moth`·반딧불이 `firefly` / 빛을 잃은 친구 `tori-lost`·`doto-lost` / 보스 노월 `witch`. 빛을 잃은 모습 = 보랏빛 눈의 검은 털뭉치. 몹의 보이는 크기는 비슷하게(2026-11-27 라이언 — √(폭×높이) 약 58~70 월드 px, `enemies.json visualScale`, 맞는 판정 radius는 그대로).
+- **적**(괄호 = 이름, 2026-12-01 라이언 — 표시 이름일 뿐 id·파일은 그대로, 게임 안 표기는 지시 뒤, 지시·답에서는 "종류(이름)"): 호스틸 박쥐(츄리) `bat`·웨어울프(우루) `werewolf`·뱀파이어(밤피) `vampire` / 잃어버린 주민 개구리(포리) `frog`·고슴도치(동동) `hedgehog`·레서판다(루비) `redpanda` / 패시브 올빼미(올리) `owl`·나방(모미) `moth`·반딧불이(반디) `firefly` / 빛을 잃은 친구 `tori-lost`·`doto-lost` / 보스 노월 `witch`. 빛을 잃은 모습 = 보랏빛 눈의 검은 털뭉치. 몹의 보이는 크기는 비슷하게(2026-11-27 라이언 — √(폭×높이) 약 58~70 월드 px, `enemies.json visualScale`, 맞는 판정 radius는 그대로).
 - **아이템**(`items.json`): 바람 깃털 `wind_feather` · 별 목걸이 `star_necklace` · 반딧불 병 `firefly_jar` · 황금 도토리 `golden_acorn` · 빛의 부적 `light_charm`.
-- 빠진 것: 바루·몽이 등 옛 캐릭터, 장착물, 시너지·대광원, 손에 든 등불, 여우·삵.
+- 빠진 것: 옛 기획서 캐릭터와 그 이름(바루·몽이·파닥·그르르·말랑·호오·킥킥 — **이름도 폐지**, 2026-12-01 라이언), 장착물, 시너지·대광원, 손에 든 등불, 여우·삵.
 
 ## 5. 화면·비주얼·사운드
 
