@@ -14,6 +14,7 @@ import { PATH_TITLE, pathLine } from './runText';
 import { pathIconName, withIcon } from './v3Icons';
 import type { Ranking } from '../services/Ranking';
 import { localPlayerId } from '../services/LocalRanking';
+import { currentAvatarId } from './AvatarPicker';
 import { formatScore, formatTime, h, prefersReducedMotion, svg } from './dom';
 import { homeIcon, playIcon, podiumIcon } from './icons';
 
@@ -329,6 +330,7 @@ export class ResultSheet {
       clientVersion: __APP_VERSION__,
       outcome: s.outcome,
       continued: false,
+      avatarId: currentAvatarId(),
     });
     this.saveLabel.textContent = `지난 밤들에 남겼어요 · ${rank}위`;
   }

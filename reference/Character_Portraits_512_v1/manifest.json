@@ -1,0 +1,83 @@
+{
+  "pack": "Character_Portraits_512_v1",
+  "created": "2026-12-01",
+  "format": "PNG",
+  "dimensions": "512x512",
+  "background": "transparent",
+  "style": "clean vector-style 2D",
+  "characters": [
+    {
+      "file": "olli_owl.png",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "group": "Passive procession",
+      "name": "올리 / Olli — owl"
+    },
+    {
+      "file": "momi_moth.png",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "group": "Passive procession",
+      "name": "모미 / Momi — moth"
+    },
+    {
+      "file": "bandi_firefly.png",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "group": "Passive procession",
+      "name": "반디 / Bandi — firefly"
+    },
+    {
+      "file": "pori_frog.png",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "group": "Restored lost residents",
+      "name": "포리 / Pori — frog, restored-color form"
+    },
+    {
+      "file": "dongdong_hedgehog.png",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "group": "Restored lost residents",
+      "name": "동동 / Dongdong — hedgehog, restored-color form"
+    },
+    {
+      "file": "rubi_red_panda.png",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "group": "Restored lost residents",
+      "name": "루비 / Rubi — red panda, restored-color form"
+    },
+    {
+      "file": "churi_bat.png",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "group": "Hostile",
+      "name": "츄리 / Churi — bat, revised eyes"
+    },
+    {
+      "file": "uru_werewolf.png",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "group": "Hostile",
+      "name": "우루 / Uru — werewolf, revised eyes"
+    },
+    {
+      "file": "bampi_vampire.png",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "group": "Hostile",
+      "name": "밤피 / Bampi — vampire, revised eyes"
+    }
+  ],
+  "intended_use": "Selectable user profile portraits alongside the existing Lumi, Tori, Doto and Nowol representative images."
+}

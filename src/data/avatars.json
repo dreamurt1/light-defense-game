@@ -1,0 +1,28 @@
+{
+  "_note": "프로필 사진 23종 (2026-12-01 라이언 — 기획 1201-0750·0754). 순서 = 고르기 창 순서. name = 칸 아래 이름(코드 id는 그대로). lock: tori·doto = 그 친구를 되찾은 뒤, witch = 노월을 한 번 진정시킨 뒤(하이라이트 컷 cut-nowol을 본 기록). 그림 = scripts/avatar-bake.mjs → public/assets/avatars/<id>.webp",
+  "avatars": [
+    { "id": "lumi", "name": "루미", "group": "main" },
+    { "id": "tori", "name": "토리", "group": "main", "lock": "tori" },
+    { "id": "doto", "name": "도토", "group": "main", "lock": "doto" },
+    { "id": "witch", "name": "노월", "group": "main", "lock": "witch" },
+    { "id": "frog", "name": "포리", "group": "resident" },
+    { "id": "hedgehog", "name": "동동", "group": "resident" },
+    { "id": "redpanda", "name": "단이", "group": "resident" },
+    { "id": "owl", "name": "올리", "group": "resident" },
+    { "id": "moth", "name": "모미", "group": "resident" },
+    { "id": "firefly", "name": "반디", "group": "resident" },
+    { "id": "bat", "name": "츄리", "group": "resident" },
+    { "id": "werewolf", "name": "우루", "group": "resident" },
+    { "id": "vampire", "name": "밤피", "group": "resident" },
+    { "id": "raccoon", "name": "너구리", "group": "guest" },
+    { "id": "fox", "name": "여우", "group": "guest" },
+    { "id": "deer", "name": "사슴", "group": "guest" },
+    { "id": "lion", "name": "사자", "group": "guest" },
+    { "id": "sheep", "name": "양", "group": "guest" },
+    { "id": "penguin", "name": "펭귄", "group": "guest" },
+    { "id": "chick", "name": "병아리", "group": "guest" },
+    { "id": "unicorn", "name": "유니콘", "group": "guest" },
+    { "id": "giraffe", "name": "기린", "group": "guest" },
+    { "id": "turtle", "name": "거북", "group": "guest" }
+  ]
+}

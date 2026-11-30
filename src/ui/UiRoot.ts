@@ -13,6 +13,7 @@ import { ResultSheet } from './ResultSheet';
 import { Router } from './Router';
 import { SettingsSheet } from './SettingsSheet';
 import { TestSheet } from './TestSheet';
+import { AvatarPicker } from './AvatarPicker';
 import { Sticks } from './Sticks';
 import { Toast } from './Toast';
 import { createTurnHint } from './TurnHint';
@@ -50,6 +51,7 @@ export function mountUi(root: HTMLElement, game: Phaser.Game): Router {
     new HighlightCut().el,
     settings.el,
     new TestSheet().el,
+    new AvatarPicker().el,
     createTurnHint(),
   );
   const router = new Router(game, root, { home, select, ranking: rankingScreen, morning });

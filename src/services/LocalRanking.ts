@@ -108,6 +108,7 @@ function toRow(r: StoredRow, i: number): RankingRow {
     createdAt: r.createdAt,
     nights: r.nights ?? 0,
     path: r.path ?? 'mixed',
+    avatarId: r.avatarId,
   };
 }
 

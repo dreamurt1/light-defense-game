@@ -2524,3 +2524,201 @@
     right: var(--pair-side);
   }
 }
+
+/* ---------- 프로필 사진 (2026-12-01 라이언 — 기획 1201-0750): 홈 프로필 칸을 누르면 아래에서 올라오는 판, 23칸(친구들 13 · 게스트 동물 10) ---------- */
+
+/* 홈 프로필 칸 = 버튼. 그림은 얼굴이 가운데 오게 구워 둠(scripts/avatar-bake.mjs) */
+button.profile {
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease-out,
+    box-shadow 0.2s ease-out;
+}
+
+button.profile:active {
+  transform: scale(1.04);
+}
+
+button.profile:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.profile__avatar {
+  object-position: 50% 50%;
+}
+
+.sheet--avatar {
+  z-index: 5;
+}
+
+.sheet--avatar .sheet__panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 88%;
+  padding: calc(var(--u) * 28) calc(var(--u) * 24) max(calc(var(--u) * 22), env(safe-area-inset-bottom, 0px));
+  animation: sheet-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sheet--avatar .sheet__title {
+  font-size: calc(var(--u) * 28);
+}
+
+/* 칸이 많으면 판 안에서만 위아래로 (판 밖은 html·body touch-action: none) */
+.avatar-sheet__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: calc(var(--u) * 6);
+  padding: 4px 2px 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.avatar-sheet__group {
+  margin: calc(var(--u) * 12) 0 calc(var(--u) * 8);
+  font-size: max(13px, calc(var(--u) * 15));
+  font-weight: 700;
+  color: var(--paper-soft);
+}
+
+.avatar-sheet__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--u) * 12) calc(var(--u) * 6);
+}
+
+.avatar-tile {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 6);
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+}
+
+.avatar-tile:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+  border-radius: calc(var(--u) * 14);
+}
+
+.avatar-tile__face {
+  position: relative;
+  display: block;
+  width: max(56px, calc(var(--u) * 72));
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--dusk);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--paper) 22%, transparent);
+  transition:
+    transform 0.12s ease-out,
+    box-shadow 0.2s ease-out;
+}
+
+.avatar-tile__face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-tile:active .avatar-tile__face {
+  transform: scale(1.04);
+}
+
+/* 고른 칸 = 호박빛 테두리 */
+.avatar-tile[aria-pressed='true'] .avatar-tile__face {
+  box-shadow:
+    0 0 0 3px var(--amber),
+    0 0 calc(var(--u) * 14) color-mix(in srgb, var(--amber) 55%, transparent);
+}
+
+.avatar-tile__name {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: max(12px, calc(var(--u) * 14));
+  font-weight: 600;
+}
+
+.avatar-tile[aria-pressed='true'] .avatar-tile__name {
+  color: var(--amber);
+}
+
+/* 잠긴 칸 = 어둡게 + 자물쇠 (누르면 아래 줄에 열리는 방법) */
+.avatar-tile__lock {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  background: rgba(10, 9, 24, 0.6);
+  color: var(--paper-soft);
+}
+
+.avatar-tile__lock svg {
+  width: 38%;
+  height: 38%;
+}
+
+.avatar-tile.is-locked .avatar-tile__lock {
+  display: grid;
+}
+
+.avatar-tile.is-locked img {
+  filter: grayscale(0.6) brightness(0.55);
+}
+
+.avatar-tile.is-locked .avatar-tile__name {
+  color: var(--ash);
+}
+
+.avatar-sheet__note {
+  min-height: 1.4em;
+  margin: calc(var(--u) * 8) 0 0;
+  text-align: center;
+  font-size: max(13px, calc(var(--u) * 15));
+  color: var(--dawn);
+}
+
+.sheet--avatar .sheet__actions {
+  margin-top: calc(var(--u) * 8);
+}
+
+/* 가로(폰 가로·PC): 가운데 판, 한 줄 7칸 */
+:root[data-layout='landscape'] .sheet--avatar {
+  justify-content: center;
+  padding: calc(var(--u) * 16);
+}
+
+:root[data-layout='landscape'] .sheet--avatar .sheet__panel {
+  width: min(100%, calc(var(--u) * 860));
+  max-height: 100%;
+  margin: 0 auto;
+  border-bottom: 1px solid color-mix(in srgb, var(--paper) 16%, transparent);
+  border-radius: calc(var(--u) * 28);
+  padding: calc(var(--u) * 20) calc(var(--u) * 28) calc(var(--u) * 16);
+}
+
+:root[data-layout='landscape'] .avatar-sheet__grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+/* 지난 밤들 순위 줄의 얼굴 */
+.rank-row__avatar {
+  flex: none;
+  width: max(22px, calc(var(--u) * 30));
+  height: max(22px, calc(var(--u) * 30));
+  border-radius: 50%;
+  background: var(--dusk);
+  object-fit: cover;
+}

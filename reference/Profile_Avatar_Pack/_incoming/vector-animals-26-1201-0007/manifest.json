@@ -1,0 +1,151 @@
+{
+  "pack": "Profile Avatar Animals — 10 flat-vector candidates",
+  "created_kst": "2026-12-01 00:20",
+  "status": "visual review candidate; not integrated",
+  "style_reference": "user-provided `codex-clipboard-7bafdd49-bb00-4916-b3cb-e2aea135da0a.png` (style only)",
+  "canvas": "512x512 square, RGB, pastel background",
+  "animals": [
+    "raccoon",
+    "fox",
+    "deer",
+    "lion",
+    "sheep",
+    "penguin",
+    "chick",
+    "unicorn",
+    "giraffe",
+    "turtle"
+  ],
+  "assets": [
+    {
+      "file": "avatar_raccoon.png",
+      "animal": "raccoon",
+      "width": 512,
+      "height": 512,
+      "mode": "RGB",
+      "background_corner_rgb": [
+        206,
+        231,
+        230
+      ],
+      "sha256": "87641a4096f774fab6007c34188f6587901a4e2c89f168d0004f36252323eea1"
+    },
+    {
+      "file": "avatar_fox.png",
+      "animal": "fox",
+      "width": 512,
+      "height": 512,
+      "mode": "RGB",
+      "background_corner_rgb": [
+        215,
+        223,
+        246
+      ],
+      "sha256": "cf49c5a84044fbec09694a2014abba18ea559ad01092e9bd1f613e47bcc9478c"
+    },
+    {
+      "file": "avatar_deer.png",
+      "animal": "deer",
+      "width": 512,
+      "height": 512,
+      "mode": "RGB",
+      "background_corner_rgb": [
+        222,
+        231,
+        208
+      ],
+      "sha256": "5cb107283726a501c64a731c3d2d253e758efed96007260da70f33567db162a9"
+    },
+    {
+      "file": "avatar_lion.png",
+      "animal": "lion",
+      "width": 512,
+      "height": 512,
+      "mode": "RGB",
+      "background_corner_rgb": [
+        253,
+        238,
+        198
+      ],
+      "sha256": "65ccef7d3ca872eeb9ecb62b9f544c1e5f4383df84d51bee9a50ca91fd26a759"
+    },
+    {
+      "file": "avatar_sheep.png",
+      "animal": "sheep",
+      "width": 512,
+      "height": 512,
+      "mode": "RGB",
+      "background_corner_rgb": [
+        236,
+        222,
+        241
+      ],
+      "sha256": "28e13db54bc69e5e6bb27945f8ba4b73e6397bf5000614dc6489bbd330535fc3"
+    },
+    {
+      "file": "avatar_penguin.png",
+      "animal": "penguin",
+      "width": 512,
+      "height": 512,
+      "mode": "RGB",
+      "background_corner_rgb": [
+        212,
+        235,
+        241
+      ],
+      "sha256": "8cd3ec866c85d3449159fcd7039c5b827f8eced4cdac2b2b3643e6d87ca96ecc"
+    },
+    {
+      "file": "avatar_chick.png",
+      "animal": "chick",
+      "width": 512,
+      "height": 512,
+      "mode": "RGB",
+      "background_corner_rgb": [
+        252,
+        243,
+        200
+      ],
+      "sha256": "0606972d042696bb5845b4aa870f9eab5193939b5b770a6d7af878278cb14835"
+    },
+    {
+      "file": "avatar_unicorn.png",
+      "animal": "unicorn",
+      "width": 512,
+      "height": 512,
+      "mode": "RGB",
+      "background_corner_rgb": [
+        247,
+        218,
+        232
+      ],
+      "sha256": "afd5d90080c7e4eb51c581b69fce391baf9a1f49dc89d2a271de73eb7515d0c0"
+    },
+    {
+      "file": "avatar_giraffe.png",
+      "animal": "giraffe",
+      "width": 512,
+      "height": 512,
+      "mode": "RGB",
+      "background_corner_rgb": [
+        249,
+        227,
+        201
+      ],
+      "sha256": "c7056b13fa9530c7a7d507ad703606bab04b2c5fa1a99cf7e1bcbdb769ccd6f0"
+    },
+    {
+      "file": "avatar_turtle.png",
+      "animal": "turtle",
+      "width": 512,
+      "height": 512,
+      "mode": "RGB",
+      "background_corner_rgb": [
+        204,
+        233,
+        225
+      ],
+      "sha256": "a5f6cd277f0148dadebb71c1058f6595a11d39e7be74cec7edecbb0e46a69599"
+    }
+  ]
+}

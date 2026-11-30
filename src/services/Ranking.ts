@@ -28,6 +28,8 @@ export interface ScoreSubmission {
   clientVersion: string;
   outcome: RankOutcome;
   continued?: boolean;
+  /** 프로필 사진 id (2026-12-01 — 없는 옛 기록은 등불지기 얼굴) */
+  avatarId?: string;
 }
 
 export interface RankingRow {
@@ -41,6 +43,7 @@ export interface RankingRow {
   createdAt: number;
   nights: number;
   path: RunPath;
+  avatarId?: string;
 }
 
 export interface Ranking {

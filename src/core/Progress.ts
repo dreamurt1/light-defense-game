@@ -8,6 +8,7 @@
 import { bus } from './events';
 import { RunState } from './RunState';
 import type { CharacterId } from '../data';
+import type { AvatarRef } from '../systems/avatars';
 
 const KEY = 'ld.progress.v2';
 const OLD_KEY = 'ld.progress.v1';
@@ -29,6 +30,8 @@ export interface ProgressData {
   seenCuts: string[];
   /** 이야기 카드를 끝까지 보거나 건너뛴 적이 있다 (2026-11-27 밤의 기억 앨범 — 없으면 옛 저장: systems/album.ts storySeen) */
   storySeen?: boolean;
+  /** 고른 프로필 사진 (2026-12-01 — systems/avatars.ts, 없으면 고른 등불지기 얼굴) */
+  avatar?: AvatarRef;
 }
 
 export const EMPTY_PROGRESS: ProgressData = { tutorialDone: false, friends: [], demo: false, bestNight: 0, bestScore: 0, dust: 0, discovered: [], cosmetics: [], seenCuts: [] };
@@ -150,6 +153,12 @@ export const Progress = {
   /** 처음부터 (확인용) */
   reset(): void {
     data = { ...EMPTY_PROGRESS };
+    save();
+  },
+  /** 프로필 사진을 고른다 (2026-12-01 — 잠금 판정은 고르기 창이 함) */
+  setAvatar(id: string): void {
+    if (data.avatar?.id === id) return;
+    data = { ...data, avatar: { kind: 'preset', id } };
     save();
   },
   /** 하이라이트 컷을 이미 봤는가 (2026-11-27) */

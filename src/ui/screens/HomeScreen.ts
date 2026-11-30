@@ -19,7 +19,8 @@ import { startTutorial } from '../Story';
 import { openTestSheet } from '../TestSheet';
 import { formatScore, h, svg } from '../dom';
 import { gearIcon, pawIcon, playIcon, podiumIcon, shopIcon, tutorialIcon } from '../icons';
-import { portraitUrl, screenShell } from './common';
+import { screenShell } from './common';
+import { avatarSrc, currentAvatarId, openAvatarPicker } from '../AvatarPicker';
 import { v3Icon } from '../v3Icons';
 import { installHomeFullscreenToggle } from '../fullscreen';
 
@@ -56,9 +57,13 @@ export class HomeScreen {
       else startTutorial();
     });
 
-    this.avatar = h('img', { class: 'profile__avatar', src: portraitUrl(RunState.characterId), alt: '', width: 40, height: 40 }) as HTMLImageElement;
+    // 프로필 사진 (2026-12-01 라이언): 고른 그림 → 없으면 고른 등불지기 얼굴. 칸을 누르면 고르기 창
+    this.avatar = h('img', { class: 'profile__avatar', src: avatarSrc(currentAvatarId()), alt: '', width: 40, height: 40 }) as HTMLImageElement;
     this.name = h('span', { class: 'profile__name' }, RunState.nickname);
-    bus.on('progress:change', () => this.renderRecord());
+    bus.on('progress:change', () => {
+      this.renderRecord();
+      this.renderAvatar();
+    });
     this.el = screenShell(
       'home',
       h('div', { class: 'home__scene', 'aria-hidden': 'true' }),
@@ -89,7 +94,11 @@ export class HomeScreen {
         this.continueBtn,
         start,
       ),
-      h('div', { class: 'profile' }, this.avatar, h('span', { class: 'profile__text' }, this.name, this.best)),
+      (() => {
+        const profile = h('button', { class: 'profile', type: 'button', 'aria-label': '프로필 사진 고르기' }, this.avatar, h('span', { class: 'profile__text' }, this.name, this.best));
+        profile.addEventListener('click', () => openAvatarPicker());
+        return profile;
+      })(),
       this.chips,
     );
     // 빈 바탕(버튼·창 밖)을 누르면 전체 화면 켜고 끄기 (2026-11-30 라이언)
@@ -100,13 +109,17 @@ export class HomeScreen {
   /** 화면에 들어올 때마다 닉네임·프로필 사진(고른 등불지기)·저장된 런·기록을 새로 읽는다 */
   show(): void {
     this.name.textContent = RunState.nickname;
-    const src = portraitUrl(RunState.characterId);
-    if (!this.avatar.src.endsWith(src)) this.avatar.src = src;
+    this.renderAvatar();
     const saved = Progress.tutorialDone ? savedRun() : null;
     this.continueBtn.hidden = !saved;
     this.el.classList.toggle('has-continue', !!saved);
     this.continueLabel.textContent = saved ? `이어서 하기 (밤 ${saved.night})` : '';
     this.renderRecord();
+  }
+
+  private renderAvatar(): void {
+    const src = avatarSrc(currentAvatarId());
+    if (!this.avatar.src.endsWith(src)) this.avatar.src = src;
   }
 
   /** 최고 기록 '밤 n · 점수'와 칩(별가루 · 발견한 지역) */
