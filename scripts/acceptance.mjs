@@ -557,7 +557,8 @@ if (!skipLong) {
       { none: decor.none.cards.slice(0, 3), tori: decor.tori.cards.slice(0, 3) },
     );
   }
-  // I19 판 중 뒤로 (2026-11-30 라이언 — 모든 판·기기·화면 모드 같게): 한 번 = 멈추고 설정창, 한 번 더 = 홈 화면.
+  // I19 판 중 뒤로 (2026-11-30 라이언 — 모든 판·기기·화면 모드 같게): 한 번 = 멈추고 '잠시 쉬어요'만(12-01 — 설정창이 함께 떠 가리던 것 고침), 한 번 더 = 홈 화면.
+  //     '잠시 쉬어요'의 설정 버튼으로 연 설정창 위에서 뒤로 = 홈(11-30 라이언 — 설정창이 떠 있어도 홈으로).
   //     뒤로 = 양옆 당기기 · 시스템 뒤로 · ESC · Backspace · 전체 화면이 저절로 풀림(ui:back). 메뉴에서 당기기 = 뒤로(상점 → 홈)
   const edge = await (async () => {
     const page = await openPage({ width: 390, height: 844, scale: 1, phone: true });
@@ -584,7 +585,7 @@ if (!skipLong) {
       await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk });
       await sleep(700);
     };
-    const state = () => page.evaluate(`({ paused: !!${SC}?.paused, settings: !document.querySelector('.sheet--settings').hidden, screen: document.documentElement.dataset.screen })`);
+    const state = () => page.evaluate(`({ paused: !!${SC}?.paused, settings: !document.querySelector('.sheet--settings').hidden, pause: !document.querySelector('.sheet--pause').hidden, screen: document.documentElement.dataset.screen })`);
     // 판에 들어가 한 번 눌러 둔다(첫 입력 뒤에 기록이 쌓임 — 그래야 시스템 뒤로가기가 사이트를 나가지 않음)
     const intoPlay = async () => {
       await page.navigate(`${BASE}?autoplay=9999&${NIGHT1}&idle`);
@@ -610,7 +611,7 @@ if (!skipLong) {
       // 양옆 당기기
       await intoPlay();
       await pull(false, 360);
-      const pull1 = await state(); // 멈추고 설정창
+      const pull1 = await state(); // 멈추고 잠시 쉬어요
       await pull(true, 360);
       const pull2 = await state(); // 홈
       // 시스템 뒤로
@@ -635,17 +636,25 @@ if (!skipLong) {
       await page.evaluate(`(async () => { const { bus } = await import('/src/core/events.ts'); bus.emit('ui:back'); return 1; })()`);
       await sleep(900);
       const fs2 = await state();
-      return { before, after, pull1, pull2, sys1, sys2, esc1, esc2, fs1, fs2, errs: errorsOf(page) };
+      // 잠시 쉬어요의 설정 버튼(직접 누름) → 설정창이 그 위에 → 뒤로 = 홈
+      await intoPlay();
+      await key('Escape', 'Escape', 27);
+      await tap('/설정/');
+      const set1 = await state();
+      await pull(true, 360);
+      const set2 = await state();
+      return { before, after, pull1, pull2, sys1, sys2, esc1, esc2, fs1, fs2, set1, set2, errs: errorsOf(page) };
     } finally {
       page.close();
     }
   })();
-  const first = (x) => x.paused && x.settings && x.screen === 'play';
+  const first = (x) => x.paused && x.pause && !x.settings && x.screen === 'play';
   const home = (x) => x.screen === 'home' && !x.settings;
   record(
-    'I19 판 중 뒤로(한 번 = 멈추고 설정창 · 한 번 더 = 홈 — 양옆 당기기·시스템 뒤로·ESC→Backspace·전체 화면 풀림 모두 같게) · 메뉴 당기기 = 뒤로(상점 → 홈)',
+    'I19 판 중 뒤로(한 번 = 멈추고 「잠시 쉬어요」만, 설정창은 안 뜸 · 한 번 더 = 홈 — 양옆 당기기·시스템 뒤로·ESC→Backspace·전체 화면 풀림 모두 같게) · 메뉴 당기기 = 뒤로(상점 → 홈)',
     edge.before === 'shop' && edge.after === 'home' &&
       first(edge.pull1) && home(edge.pull2) && first(edge.sys1) && home(edge.sys2) && first(edge.esc1) && home(edge.esc2) && first(edge.fs1) && home(edge.fs2) &&
+      edge.set1.paused && edge.set1.settings && home(edge.set2) &&
       edge.errs.length === 0,
     edge,
   );

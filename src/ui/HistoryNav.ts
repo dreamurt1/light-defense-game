@@ -2,7 +2,7 @@
 //  - 메뉴 화면(홈·선택·지난 밤들·상점)은 하나씩 방문 기록이 되어 뒤로·앞으로 오간다.
 //    예: 게임하기 → 선택, 뒤로 → 홈, 앞으로 → 다시 선택
 //  - **게임 화면은 기록에 넣지 않는다 → 앞으로가기로 게임에 들어갈 수 없다**(라이언). 게임 중(정식 판·튜토리얼·테스트 모두)에는
-//    **뒤로 한 번 = 판을 멈추고 설정창, 한 번 더(멈춰 있거나 설정창이 떠 있을 때) = 홈 화면**(2026-11-30 라이언 — 어떤 기기·전체 화면·가로·세로·작은 창 모두 같게).
+//    **뒤로 한 번 = 판을 멈추고 '잠시 쉬어요'(설정창은 열지 않음 — 12-01 라이언), 한 번 더(멈춰 있거나 설정창이 떠 있을 때) = 홈 화면**(2026-11-30 라이언 — 어떤 기기·전체 화면·가로·세로·작은 창 모두 같게).
 //    뒤로 = 브라우저 뒤로 버튼 · 휴대폰 뒤로 제스처·버튼 · 양옆에서 당기기(EdgeSwipe) · ESC · Backspace(입력칸에 글을 쓰는 중이면 Backspace는 글자 지우기)
 //    · 전체 화면이 저절로 풀림(모바일 크롬 옆 밀기 = 시스템 뒤로가 전체 화면부터 풂, PC Esc — ui/fullscreen.ts가 ui:back). 앞으로 = 아무 일도 하지 않음.
 //    (옛 2026-11-24·25 '뒤로 = 일시정지 창, 한 번 더 = 창 닫고 판 계속'은 바꿈)
@@ -53,11 +53,11 @@ export function installHistoryNav(router: Router, root: HTMLElement): () => void
   let paused = false;
   bus.on('run:pause', (e) => (paused = e.paused));
   bus.on('run:start', () => (paused = false));
-  /** 판 중 뒤로 (2026-11-30 라이언): 판이 돌고 있으면 멈추고 설정창, 이미 멈췄거나 설정창이 떠 있으면 홈 화면 */
+  /** 판 중 뒤로 (2026-11-30 라이언 → 12-01 정정): 판이 돌고 있으면 멈추고 '잠시 쉬어요'만(설정창은 열지 않음 — 설정창이 '잠시 쉬어요'를 가렸음,
+   *  거기 설정 버튼이 있다), 이미 멈췄거나 설정창이 떠 있으면(잠시 쉬어요에서 연 것) 홈 화면 */
   const backInPlay = (): void => {
     if (!paused && !settingsOpen) {
       bus.emit('ui:pause');
-      bus.emit('ui:open-settings');
       return;
     }
     if (settingsOpen) bus.emit('ui:close-settings');
@@ -143,7 +143,7 @@ export function installHistoryNav(router: Router, root: HTMLElement): () => void
     const i = st.i;
     const dir = Math.sign(i - pos);
     if (!dir) return;
-    // 게임 중(결과 전, 모든 판): 뒤로 = 멈추고 설정창 → 한 번 더 = 홈, 앞으로 = 아무 일도 (2026-11-30 라이언 — 설정창이 떠 있어도 닫지 않고 홈으로)
+    // 게임 중(결과 전, 모든 판): 뒤로 = 멈추고 '잠시 쉬어요'(12-01 — 설정창은 열지 않음) → 한 번 더 = 홈, 앞으로 = 아무 일도 (2026-11-30 라이언 — 설정창이 떠 있어도 닫지 않고 홈으로)
     if (router.screen === 'play' && !runEnded && !storyIsOpen()) {
       shift(pos - i);
       if (dir < 0) backInPlay();
@@ -203,7 +203,7 @@ export function installHistoryNav(router: Router, root: HTMLElement): () => void
     if (playing()) backInPlay();
   });
 
-  // 앱 안의 뒤로 한 번 (가장자리 당기기): 판 중(결과 전)이면 위 규칙(멈추고 설정창 → 홈), 아니면 브라우저 뒤로 → 위 popstate 규칙 그대로
+  // 앱 안의 뒤로 한 번 (가장자리 당기기): 판 중(결과 전)이면 위 규칙(멈추고 '잠시 쉬어요' → 홈), 아니면 브라우저 뒤로 → 위 popstate 규칙 그대로
   return (): void => {
     if (requestStoryHome()) return;
     if (playing()) {
