@@ -29,7 +29,15 @@ describe('빛 입력 예약 (FireBuffer)', () => {
     expect(b.has).toBe(false);
   });
 
-  it('창 = 빛 대기(루미 0.4초)와 같게 — 대기 중 어느 때 탭해도 한 발', () => {
-    expect(GameData.game.controls.fireBufferSec).toBeGreaterThanOrEqual(GameData.game.light.cooldownSec);
+  it('창은 짧게(2026-11-30 라이언 "놓았는데 뜸 들이다 늦게 공격되지 않게") — 대기 끝 0.1초 안에 뗀 것만 예약, 늦어도 0.12초 안', () => {
+    const w = GameData.game.controls.fireBufferSec;
+    expect(w).toBeGreaterThan(0);
+    expect(w).toBeLessThanOrEqual(0.12);
+    expect(w).toBeLessThan(GameData.game.light.cooldownSec);
+    const b = new FireBuffer<string>(w);
+    // 빛을 쏜 직후(대기 0.35초 남음)에 뗀 탭은 예약하지 않는다 → 0.35초 뒤에 갑자기 나가지 않음
+    expect(b.hold('일찍', 0.35)).toBe(false);
+    // 대기가 거의 끝났을 때(0.06초 남음) 뗀 탭은 예약 → 곧바로
+    expect(b.hold('끝 무렵', 0.06)).toBe(true);
   });
 });

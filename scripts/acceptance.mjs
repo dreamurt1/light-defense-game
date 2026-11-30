@@ -158,14 +158,43 @@ const keepEnemiesAway = `(() => { const s = ${SC}; const f = s.field; const away
     await sleep(30);
   }
   await sleep(150);
-  const guide = await page.evaluate(`(() => { const g = ${SC}.aimGuide; return { cone: !!g.cone?.visible, range: Math.round(g.drawn.range) }; })()`);
+  const guide = await page.evaluate(`(() => { const g = ${SC}.aimGuide; return { cone: !!g.cone?.visible, range: Math.round(g.drawn.range), ring: !!g.ring?.visible, castsWhileDragging: window.__ev.cast - ${cast0} }; })()`);
   await mouse('mouseReleased', at.x + 180, at.y + 90);
   await sleep(500);
   const mouseCast = await page.evaluate(`({ casts: window.__ev.cast - ${cast0}, angle: window.__ev.last ? Math.round(window.__ev.last.angle * 180 / Math.PI) : null, range: window.__ev.last ? Math.round(window.__ev.last.range) : null })`);
-  // 2026-11-27 라이언: 누르는 순간 바로 한 발 + 끌어 놓으면 끈 방향으로 한 발(빛 대기 중이면 예약했다 곧바로) = 두 발
-  record('B2 PC 키보드·마우스(누르는 순간 한 발 + 끌어 놓기 한 발)', keyDx > 60 && mouseCast.casts === 2, { keyD: `${keyDx}px 오른쪽`, mouse: mouseCast });
-  record('B3 끄는 동안 방향·반경 표시', guide.cone && guide.range > 0, guide);
-  record('B4 놓으면 발사(끈 방향)', mouseCast.casts === 2 && Math.abs(mouseCast.angle - 27) < 8, `${mouseCast.angle}° (끈 방향 약 27°)`);
+  // 2026-11-30 라이언: 누르는 순간엔 쏘지 않음 — 끄는 동안 0발, 놓으면 끈 방향으로 한 발 (한 번 누름 = 한 발)
+  record('B2 PC 키보드·마우스(누르고 끄는 동안 0발 → 놓으면 한 발)', keyDx > 60 && guide.castsWhileDragging === 0 && mouseCast.casts === 1, { keyD: `${keyDx}px 오른쪽`, mouse: mouseCast, whileDragging: guide.castsWhileDragging });
+  record('B3 끄는 동안 부채꼴만 표시(사거리 원 없음)', guide.cone && guide.range > 0 && !guide.ring, guide);
+  record('B4 놓으면 발사(끈 방향)', mouseCast.casts === 1 && Math.abs(mouseCast.angle - 27) < 8, `${mouseCast.angle}° (끈 방향 약 27°)`);
+
+  // B8 탭·길게 누르기 (2026-11-30 라이언: 가볍게 탭 = 자동 조준 한 발, 길게 눌러도 한 번 누름 = 한 발 — 남발 막기, 늦게 나가는 빛 없음)
+  const tapHold = { tap: {}, hold: {} };
+  {
+    await page.evaluate(`(() => { const s = ${SC}; ${place} })()`);
+    await sleep(700);
+    const pt = await page.evaluate(`(() => { const s = ${SC}; const cam = s.cameras.main; const r = document.querySelector('canvas').getBoundingClientRect(); const k = r.width / window.__game.scale.gameSize.width;
+      return { x: r.left + (s.keeper.pos.x - cam.worldView.x) * cam.zoom * k + 60, y: r.top + (s.keeper.pos.y - cam.worldView.y) * cam.zoom * k - 40 }; })()`);
+    const c = () => page.evaluate('window.__ev.cast');
+    let c0 = await c();
+    await mouse('mousePressed', pt.x, pt.y);
+    await sleep(120);
+    tapHold.tap.pressed = (await c()) - c0;
+    tapHold.tap.ring = await page.evaluate(`!!${SC}.aimGuide.ring?.visible`);
+    await mouse('mouseReleased', pt.x, pt.y);
+    await sleep(80);
+    tapHold.tap.released = (await c()) - c0;
+    await sleep(700);
+    c0 = await c();
+    await mouse('mousePressed', pt.x, pt.y);
+    await sleep(1600);
+    tapHold.hold.during = (await c()) - c0;
+    await mouse('mouseReleased', pt.x, pt.y);
+    await sleep(80);
+    tapHold.hold.released = (await c()) - c0;
+    await sleep(700);
+    tapHold.hold.after = (await c()) - c0;
+  }
+  record('B8 탭 = 떼는 순간 한 발 · 길게 눌러도 한 발(누르는 동안 0발) · 사거리 원 없음', tapHold.tap.pressed === 0 && tapHold.tap.released === 1 && !tapHold.tap.ring && tapHold.hold.during === 0 && tapHold.hold.released === 1 && tapHold.hold.after === 1, tapHold);
 
   // B5 이동 중 발사
   const moving = await page.evaluate(`(async () => { ${wait} const s = ${SC}; ${place} await wait(450); const c0 = window.__ev.cast;
@@ -174,11 +203,10 @@ const keepEnemiesAway = `(() => { const s = ${SC}; const f = s.field; const away
     window.__bus.emit('input:move', { x: 0, y: 0 }); return { casts: window.__ev.cast - c0, keptMoving: Math.round(xb - xa) }; })()`);
   record('B5 이동 중 발사', moving.casts === 1 && moving.keptMoving > 20, moving);
 
-  // B6 대상이 없으면 걷던 쪽으로 (2026-11-27 라이언 — 옛 '안 쏨'): 오른쪽으로 잠깐 걷고 → 누르고 있기 1.5초 + 짧은 탭 → 모두 걷던 쪽(0°)
+  // B6 대상이 없으면 걷던 쪽으로 (2026-11-27 라이언 — 옛 '안 쏨'): 오른쪽으로 잠깐 걷고 → 빛 스틱 탭(끌지 않고 뗌) 한 번 → 걷던 쪽(0°)으로 한 발
   const noTarget = await page.evaluate(`(async () => { ${wait} const s = ${SC}; ${place} window.__bus.emit('input:move', { x: 1, y: 0 }); await wait(150); window.__bus.emit('input:move', { x: 0, y: 0 }); ${place} await wait(500); const c0 = window.__ev.cast;
-    window.__bus.emit('input:auto', { active: true }); await wait(1500); window.__bus.emit('input:auto', { active: false });
     window.__bus.emit('input:fire', { angle: null }); await wait(600); return { casts: window.__ev.cast - c0, angle: window.__ev.last ? Math.round(window.__ev.last.angle * 180 / Math.PI) : null }; })()`);
-  record('B6 자동 조준 — 반경 안에 대상 없으면 걷던 쪽으로', noTarget.casts >= 3 && Math.abs(noTarget.angle) <= 5, noTarget);
+  record('B6 자동 조준 — 반경 안에 대상 없으면 걷던 쪽으로', noTarget.casts === 1 && Math.abs(noTarget.angle) <= 5, noTarget);
 
   // B7 프레임이 달라도 같은 빠르기·대기 시간: 그대로 vs 30fps로 묶기 (PlayScene MAX_DT = 1/20초: 20fps 아래로 떨어지면 한 프레임에 너무 멀리 가지 않게 일부러 느려짐)
   // 게임의 상한은 '제한 간격 × LIMIT_SLACK'부터 돌린다(src/core/frameLimit.ts, 2026-11-20 120Hz 바로잡기) → 30fps로 묶으려면 간격을 그만큼 늘린다

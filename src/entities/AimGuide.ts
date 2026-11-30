@@ -3,6 +3,7 @@
 //    브롤스타즈처럼 범위 표시는 땅 위·캐릭터와 물체 아래). 끄는 거리에 따라 반지름 길이만 바뀌고
 //    각도·색은 그대로다(2026-11-06 라이언 지시: 원뿔을 통째로 늘이거나 줄이지 않는다). 면은 밝은 노랑 50%, 선 없음.
 //    빛이 대기 중이면 같은 노랑을 더 옅게
+//  - 사거리 원은 조준에 쓰지 않는다(2026-11-30 라이언: "전체 원은 없애, 부채꼴만") — 원 그림은 대광원 퍼짐에만
 //  - 대광원: 원형 범위가 등불에서 퍼져 나간다
 import Phaser from 'phaser';
 import { TextureKeys } from '../core/TextureKeys';
@@ -14,9 +15,6 @@ import type { Vec } from '../systems/fan';
 const WAIT_ALPHA = 0.22;
 /** 원뿔을 구워 두는 반지름 (최대 사거리 390보다 커서 늘 줄여 쓴다) */
 const CONE_R = 512;
-/** 누를 때 반경 원이 남는 시간·처음 불투명도 (제안) */
-const PULSE_MS = 550;
-const PULSE_ALPHA = 0.75;
 /** 원뿔 깊이: 마을 바닥(-1000~-860) 위, 루미·이웃·소품(깊이 = y ≥ 0) 아래 */
 const CONE_DEPTH = -800;
 
@@ -62,18 +60,6 @@ export class AimGuide {
 
   hide(): void {
     this.cone.setVisible(false);
-  }
-
-  /** 누르는 순간 자동 조준 반경(= 사거리)을 바닥에 잠깐 보인다 (2026-11-27 라이언: "터치 순간 공격 반경도 뜨고") */
-  pulse(origin: Vec, radius: number): void {
-    this.scene.tweens.killTweensOf(this.ring);
-    this.ring
-      .setVisible(true)
-      .setDepth(CONE_DEPTH)
-      .setPosition(origin.x, origin.y)
-      .setScale(radius / AIM_CIRCLE.radius)
-      .setAlpha(PULSE_ALPHA);
-    this.scene.tweens.add({ targets: this.ring, alpha: 0, duration: PULSE_MS, ease: 'Quad.easeIn', onComplete: () => this.ring.setVisible(false) });
   }
 
   /** 대광원: 원형 범위가 radius까지 퍼지며 옅어진다 */

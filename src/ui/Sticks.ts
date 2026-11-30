@@ -1,7 +1,8 @@
 // 두 스틱 (브롤스타즈식, 2026-11-04 라이언 지시): 왼쪽 아래 이동, 오른쪽 아래 빛.
 //  - 이동: 손잡이를 미는 방향과 세기로 걷는다 → input:move
-//  - 빛: 누르는 순간 바로 한 발(자동 조준 — 반경 안 가장 가까운 적, 없으면 걷던 쪽, 2026-11-27 라이언), 끌면 범위가 보이고(input:aim) 놓으면 그쪽으로 한 발(input:fire), 끌었다 가운데로 되돌려 놓으면 취소
-//    누른 채 끌지 않고 있으면 반자동(input:auto): 빛이 준비될 때마다 사거리 안 가장 가까운 적에게 (2026-11-18 라이언)
+//  - 빛(2026-11-30 라이언, 모든 기기 같게, 한 번 누름 = 한 발): 누르는 순간엔 쏘지 않는다. 끌지 않고 떼면(짧게든 길게든) 자동 조준 한 발
+//    (반경 안 가장 가까운 적, 없으면 걷던 쪽), 끌면 부채꼴만 보이고(input:aim) 놓으면 그쪽으로 한 발(input:fire), 끌었다 가운데로 되돌려 놓으면 취소.
+//    사거리 원은 띄우지 않고, 길게 누르고 있어도 계속 쏘지 않는다(옛 반자동 연속 발사 없앰).
 // 손가락 두 개를 함께 쓰도록 스틱마다 pointerId를 붙잡는다. 게임과는 이벤트로만 주고받는다.
 // 설정 '스틱 좌우 바꾸기'(2026-11-13)를 켜면 .sticks--swapped 하나로 이동 스틱이 오른쪽, 빛 스틱이 왼쪽에 온다(sticks.css).
 import { bus } from '../core/events';
@@ -84,17 +85,11 @@ export class Sticks {
     });
 
     this.bind(this.light, {
-      // 누르는 순간 바로 한 발(반경 안 가장 가까운 적, 없으면 걷던 쪽 — 2026-11-27 라이언 "터치 순간 바로"),
-      // 누른 채 있으면 반자동(2026-11-18), 끌기 시작하면 반자동을 멈추고 겨눔
-      start: () => {
-        this.aim.down();
-        bus.emit('input:auto', { active: true });
-        bus.emit('input:fire', { angle: null });
-      },
+      // 누르는 순간엔 쏘지 않는다(2026-11-30 라이언) — 끌면 겨눔, 끌지 않고 떼면(짧게든 길게든) 자동 조준 한 발
+      start: () => this.aim.down(),
       move: (dx, dy) => {
         const was = this.aim.active;
         const now = this.aim.move(dx, dy);
-        if (now && !was) bus.emit('input:auto', { active: false });
         if (now || was) bus.emit('input:aim', { active: now, angle: this.aim.direction, power: this.aim.power });
         this.light.el.classList.toggle('is-aiming', now);
         this.light.el.classList.toggle('is-cancel', this.aim.cancelling);
@@ -103,9 +98,9 @@ export class Sticks {
         const r = this.aim.up();
         bus.emit('input:aim', { active: false, angle: this.aim.direction, power: this.aim.power });
         this.light.el.classList.remove('is-aiming', 'is-cancel');
-        // 끌어 겨눴으면 그쪽으로 한 발. 끌지 않은 탭은 누르는 순간 이미 쐈다(2026-11-27)
+        // 한 번 누름 = 한 발: 끌어 겨눴으면 그쪽으로, 끌지 않았으면 자동 조준, 끌었다 가운데로 되돌렸으면 취소
         if (r?.kind === 'fire') bus.emit('input:fire', { angle: r.angle, power: r.power });
-        bus.emit('input:auto', { active: false });
+        else if (r?.kind === 'auto') bus.emit('input:fire', { angle: null });
       },
     });
 

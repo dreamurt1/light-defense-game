@@ -144,8 +144,8 @@ export class PlayScene extends Phaser.Scene {
     if (CFG.light.blockedByObstacles) this.aimGuide.clip = (o, a, r) => this.grid.clip(o, a, r);
     this.fx = new LightFx(this);
     this.edgeArrows = new EdgeArrows(this);
-    const shot = (a: number | null, r: number) => this.aiming.shoot(a, r, this.light, (x, y) => this.fire(x, y)); // 화면 누름(마우스·터치패드·폰) = 바로 한 발, 끌다 놓으면 커서 쪽(루미 위에서 놓으면 취소) — 2026-11-27 라이언
-    this.desktop = new DesktopControls(this, () => shot(null, Infinity), (point) => { const aim = this.aiming.mouse(this.keeper.pos, point, this.light.range); if (aim) shot(aim.angle, aim.range); });
+    const shot = (a: number | null, r: number) => this.aiming.shoot(a, r, this.light, (x, y) => this.fire(x, y)); // 화면 누름(마우스·터치패드·폰) = 빛 스틱과 같게, 한 번 누름 = 한 발: 끌지 않고 떼면 자동 조준, 끌다 놓으면 커서 쪽(루미 위에서 놓으면 취소), 스페이스 = 누를 때 한 발 — 2026-11-30 라이언
+    this.desktop = new DesktopControls(this, { release: (point) => { const aim = point && this.aiming.mouse(this.keeper.pos, point, this.light.range); if (aim) shot(aim.angle, aim.range); else if (!point) shot(null, Infinity); }, key: () => shot(null, Infinity) });
     this.aiming = new Aiming(this.desktop, this.aimGuide);
 
     const cam = this.cameras.main;
@@ -213,9 +213,8 @@ export class PlayScene extends Phaser.Scene {
       bus.on('run:event', (e) => e.kind === 'fireflies' && this.stage.swarm(e, GameData.game.runEvents.fireflies.radius, GameData.game.runEvents.fireflies.durationSec)),
       bus.on('input:move', (v) => (this.stickMove = v)),
       bus.on('input:aim', (e) => (this.aiming.stick = e.active ? { angle: e.angle, power: e.power } : null)),
-      bus.on('input:auto', (e) => (e.active ? this.aiming.auto.press() : this.aiming.auto.stop())),
       // 짧은 탭(angle null)은 누르는 동안 반자동으로 이미 쐈으면 다시 쏘지 않는다
-      bus.on('input:fire', (e) => (e.angle !== null || this.aiming.auto.tapAllowed) && this.aiming.shoot(e.angle, e.power === undefined ? Infinity : e.power * this.light.range, this.light, (a, r) => this.fire(a, r))),
+      bus.on('input:fire', (e) => this.aiming.shoot(e.angle, e.power === undefined ? Infinity : e.power * this.light.range, this.light, (a, r) => this.fire(a, r))),
       bus.on('ui:settings', (e) => (this.settingsOpen = e.open)),
       bus.on('ui:layout', () => this.pauseIfRunning()),
       bus.on('night:phase', (e) => {
@@ -451,7 +450,7 @@ export class PlayScene extends Phaser.Scene {
     this.trail.update(dt, !down && Math.hypot(input.x, input.y) > 0.1 ? { x: next.x, y: next.y + FEET_Y } : null, this.hidden || this.vitals.invulnerable, next.y - 0.4);
     followCamera(this.cameras.main, next, dt);
     // 조준선: 빛 스틱 > PC 마우스 끌기 > 반자동(빛 스틱을 누르고 있기 · PC 스페이스, 2026-11-18 라이언) — 반자동 차례면 한 발
-    if (this.aiming.update(dt, this.keeper.pos, this.light.range, this.light.ready, down, () => this.autoAngle()) && this.fire(null)) this.aiming.auto.fired();
+    this.aiming.update(this.keeper.pos, this.light.range, this.light.ready, down);
     this.aiming.flush(dt, this.light.ready && !down, (a, r) => this.fire(a, r)); // 빛 대기 중에 들어온 탭 (2026-11-27)
   }
 

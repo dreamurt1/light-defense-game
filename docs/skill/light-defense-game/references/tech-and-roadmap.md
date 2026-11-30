@@ -38,7 +38,7 @@ light_defense_game/
 │  ├─ entities/    Lightkeeper(등불지기)  CentralSource  LightStation  SourceGauge  AimGuide  LightFx
 │  │               VillageStage  MapProps  Occluders  EdgeArrows  Bubble
 │  │  └─ enemies/  Enemy(공통 AI·몸박치기·트라이얼 고정)  Creature(데이터 구동 9종·친구)  Bat  Frog
-│  ├─ systems/     (순수 로직, Vitest) movement aimStick autoFire fan obstacles stealth lampWard
+│  ├─ systems/     (순수 로직, Vitest) movement aimStick fireBuffer fan obstacles stealth lampWard
 │  │               LightSystem ComboSystem NightClock Spawner ScoreCalculator stageOutcome
 │  │               vitals lightPoints lightLevel centralSource lightStation villageMood mercy inventory
 │  │               tutorial keeperMotion facing critterView
@@ -73,7 +73,7 @@ light_defense_game/
   8. 빛 적중
   9. 콤보
   판정 결과는 이벤트로 흘려보낸다.
-- **입력은 이벤트로만.** 두 스틱(DOM `ui/Sticks.ts`)은 `input:move · input:aim · input:auto · input:fire`를 보낸다. PC는 `DesktopControls`가 같은 동작을 만든다. PlayScene은 입력 장치를 모른다.
+- **입력은 이벤트로만.** 두 스틱(DOM `ui/Sticks.ts`)은 `input:move · input:aim · input:fire`를 보낸다. PC는 `DesktopControls`가 같은 동작을 만든다. PlayScene은 입력 장치를 모른다.
 - **카메라**는 등불지기를 따라가고 마을 3200×1800 밖을 비추지 않는다.
 - **순수 로직은 Phaser 없이** 쓴다(`systems/*`). 그래야 Vitest로 바로 테스트된다. 이동·대기·타이머는 dt로 잰다.
 - **부채꼴 판정**은 순수 함수 `inFan(origin, angle, fanDeg, range, point, pointRadius)`다. 각도 차를 −180~180으로 정규화하고, 대상 반지름만큼 관대하게 본다. `origin` = 등불지기 중심.
@@ -132,7 +132,7 @@ export interface CharacterDef {
 | 항목 | 결정 |
 |---|---|
 | 톤 | 차분하고 은은하되 플레이는 캐주얼·박진감. 짧은 이야기 카드와 대사, 긴 설명은 피함 |
-| 조작 | 브롤스타즈식 두 스틱. 왼쪽 이동, 오른쪽 빛(끌어 겨눔·놓아 발사·짧게 탭 자동 조준·누르고 있으면 반자동 연사·가운데로 되돌려 취소). PC는 WASD + 마우스 끌었다 놓기 + 스페이스 |
+| 조작 | 브롤스타즈식 두 스틱. 왼쪽 이동, 오른쪽 빛(한 번 누름 = 한 발, 누르는 순간엔 안 쏨 — 끌지 않고 떼면 자동 조준·끌면 부채꼴만 보이고 놓아 발사·가운데로 되돌려 취소, 2026-11-30). PC는 WASD + 화면 누르고 떼기·끌었다 놓기 + 스페이스(누를 때마다 한 발) |
 | 빛 | 등불지기 중심에서 60° 부채꼴, 길이 = 최대 사거리 × 끈 거리. **루미는 등불을 들지 않는다** |
 | 한 판 | **100초**, 시간대 0~40% · 40~70% · 70%~ 클라이맥스, 끝 = 아침 |
 | 지킬 것 | 중앙 광원(꺼지면 끝)·등불 스테이션(1~4개). 등불지기 = HP·하트 3·LP |
