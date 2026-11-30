@@ -1,5 +1,5 @@
 // 그림 컷 (2026-11-27 13:00 기획 세션·라이언 확정 — 하이라이트 컷 ①): 큰 사건의 아침, 아침 화면이 뜨기 직전 전체 화면 컷.
-//  - 그림(1280×720 cover, public/cuts/ — cuts.json art) + 아래 띠: 제목(종이색) + 대사 1~2줄(*낱말* = 호박빛) + '계속'
+//  - 그림(1280×720 cover, public/assets/backgrounds/ — cuts.json art) + 아래 띠: 제목(종이색) + 대사 1~2줄(*낱말* = 호박빛) + '계속'
 //  - 그림이 오기 전에는 아침 배경(--morning-art) 위에 글만 (기획: 글자만 먼저 라이브)
 //  - 2초 뒤부터 탭·버튼으로 넘김(실수로 넘기지 않게), 시스템 뒤로가기·가장자리 당기기 = 계속(ui/HistoryNav.ts closeOverlay)
 //  - 처음 한 번만(Progress.seenCuts, 런이 끝나도 남음). 정식 런의 아침에만(run:morning은 테스트 판·튜토리얼에서 오지 않음)
@@ -11,6 +11,11 @@ import { runPath, type RunData } from '../systems/nightRun';
 import { witchFormOf } from '../systems/nightRules';
 import { fillText, markup, pickCut, type CutId } from '../systems/highlights';
 import { h } from './dom';
+
+/** 컷 그림 주소 (cuts.json art = 파일 이름, null = 그림 없음 → 아침 하늘) */
+export function cutArtSrc(art: string | null | undefined): string | null {
+  return art ? `assets/backgrounds/${art}` : null;
+}
 
 /** 사라지는 연출 (CSS hcut-leave와 같게) */
 const LEAVE_MS = 360;
@@ -63,7 +68,7 @@ export class HighlightCut {
     window.clearTimeout(this.readyTimer);
     window.clearTimeout(this.leaveTimer);
     const art = def.art
-      ? h('div', { class: 'hcut__art hcut__art--image', 'aria-hidden': 'true' }, h('img', { class: 'hcut__image', src: `cuts/${def.art}`, alt: '', width: 1280, height: 720 }))
+      ? h('div', { class: 'hcut__art hcut__art--image', 'aria-hidden': 'true' }, h('img', { class: 'hcut__image', src: cutArtSrc(def.art)!, alt: '', width: 1280, height: 720 }))
       : h('div', { class: 'hcut__art hcut__art--sky', 'aria-hidden': 'true' });
     const lines = def.lines.map((l) =>
       h(

@@ -33,8 +33,12 @@ export interface StoryOptions {
 
 /** 이야기 카드 그림 (2026-11-24 ChatGPT 2-B, 1280×720) — '광원이 꺼진 밤'(카드 3)·'두 목소리'(카드 2, 13:26 순서 교정 — 파일 이름의 번호는 옛 자리) */
 const STORY_ART: Partial<Record<Card['art'], string>> = {
+  villages: 'assets/backgrounds/story-01-village.webp',
   source: 'assets/backgrounds/story-02-source.webp',
+  lost: 'assets/backgrounds/story-03-lost-friends.webp',
   voices: 'assets/backgrounds/story-04-voices.webp',
+  shard: 'assets/backgrounds/story-05-shard.webp',
+  dawn: 'assets/backgrounds/story-06-morning.webp',
 };
 
 /** 밤의 기억 앨범(2026-11-27): 이야기 카드 종류의 글·그림 (그림이 아직 없으면 src = null) */

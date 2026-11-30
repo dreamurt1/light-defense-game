@@ -659,6 +659,14 @@ const backgrounds: SheetDef[] = [
   dawnArt('region-dark', '새 지역 카드 — 어둠이 삼킨 외곽 (ChatGPT 2-B)', 512, 256, '#14152E', '#120F24'),
   dawnArt('story-02-source', '이야기 카드 2 — 광원이 꺼진 밤 (ChatGPT 2-B)', 640, 360, '#1B1F3B', '#120F24'),
   dawnArt('story-04-voices', '이야기 카드 4 — 두 목소리 (ChatGPT 2-B)', 640, 360, '#1B1F3B', '#2A2F5A'),
+  // 2026-11-27 16:36 라이언 확정(기획 1636): 이야기 카드 1·3·5·6(6 = 라이언 참고 그림, v4 구성) + 하이라이트 컷 셋 — reference/Story_Cards_v3·Highlight_Cuts_v1
+  dawnArt('story-01-village', '이야기 카드 1 — 마을 (ChatGPT 11-27)', 640, 360, '#1B1F3B', '#2A2F5A'),
+  dawnArt('story-03-lost-friends', '이야기 카드 3 — 친구를 잃음 (ChatGPT 11-27)', 640, 360, '#1B1F3B', '#120F24'),
+  dawnArt('story-05-shard', '이야기 카드 5 — 파편 (ChatGPT 11-27)', 640, 360, '#1B1F3B', '#120F24'),
+  dawnArt('story-06-morning', '이야기 카드 6 — 아침 (라이언 참고 그림, 11-27)', 640, 360, '#1B1F3B', '#2A2F5A'),
+  dawnArt('cut-tori', '하이라이트 컷 — 토리와 다시 (ChatGPT 11-27 16:29)', 640, 360, '#3A3F78', '#F2B880'),
+  dawnArt('cut-three', '하이라이트 컷 — 셋이 다시 모였어요 (ChatGPT 11-27)', 640, 360, '#3A3F78', '#F2B880'),
+  dawnArt('cut-nowol', '하이라이트 컷 — 노월이 마음을 열었어요 (ChatGPT 11-27)', 640, 360, '#3A3F78', '#F2B880'),
   // 바닥 타일 (2026-11-24): 지역마다 밤 판(어두운 마을 층 밑) · 빛 받은 판(빛 자국 안) — 384×384 이음새 없음.
   // 원본 reference/Ground_Pack → scripts/ground-tiles.mjs가 평균 색을 지금 마을 바닥(DARK·LIT 판석)에 맞춰 art-src/backgrounds에 굽는다.
   // 그림이 없으면 그 색조의 바닥색 한 칸(넓은 마을 그림이 바닥을 비워 두므로 늘 무언가 깔리게)

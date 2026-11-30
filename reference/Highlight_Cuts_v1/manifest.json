@@ -1,0 +1,23 @@
+{
+  "pack": "Highlight_Cuts_v1",
+  "format": "PNG",
+  "canvas": "1280x720",
+  "transparent_background": false,
+  "files": [
+    {
+      "name": "cut-tori.png",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "name": "cut-three.png",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "name": "cut-nowol.png",
+      "width": 1280,
+      "height": 720
+    }
+  ]
+}

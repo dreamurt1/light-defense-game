@@ -449,13 +449,26 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 가로: 띠를 낮게 — 글은 왼쪽 칸, 이전·n/m·다음·닫기는 오른쪽 아래(컷의 '계속' 자리)
+   이야기 카드 그림은 얼굴이 가운데보다 아래라 그림을 아래쪽 기준으로 맞춰 얼굴을 띠 위로 (2026-11-27 그림 연결 뒤 확인) */
 :root[data-layout='landscape'] .hcut--album .hcut__band {
-  grid-template-columns: 1fr;
-  padding-inline: max(calc(var(--u) * 32), 14%);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  padding-inline: max(calc(var(--u) * 32), 6%);
 }
 
 :root[data-layout='landscape'] .hcut--album .hcut__title,
-:root[data-layout='landscape'] .hcut--album .hcut__lines,
-:root[data-layout='landscape'] .hcut--album .album-view__bar {
+:root[data-layout='landscape'] .hcut--album .hcut__lines {
   grid-column: 1;
+}
+
+:root[data-layout='landscape'] .hcut--album .album-view__bar {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: end;
+  margin-top: 0;
+}
+
+:root[data-layout='landscape'] .hcut--album[data-kind='story'] .hcut__image {
+  object-position: 50% 100%;
 }

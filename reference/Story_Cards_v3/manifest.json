@@ -5,12 +5,32 @@
   "transparent_background": false,
   "files": [
     {
+      "name": "story-01-village.png",
+      "width": 1280,
+      "height": 720
+    },
+    {
       "name": "story-02-source.png",
       "width": 1280,
       "height": 720
     },
     {
+      "name": "story-03-lost-friends.png",
+      "width": 1280,
+      "height": 720
+    },
+    {
       "name": "story-04-voices.png",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "name": "story-05-shard.png",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "name": "story-06-morning.png",
       "width": 1280,
       "height": 720
     }

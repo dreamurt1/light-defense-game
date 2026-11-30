@@ -49,7 +49,13 @@ describe('그림 컷 — 조건·우선순위·처음 한 번만', () => {
     expect(plain(fillText(C.cuts['cut-tori'].lines[0].text, { keeper: '루미' }))).toBe('루미..! 빛이 따뜻해');
     expect(fillText(C.cuts['cut-nowol'].lines[0].text, { calmLine: GameData.game.boss.calm.calmLine })).toBe('…조금은 믿어 볼게');
     expect(fillText(C.cuts['cut-nowol'].lines[0].text, { calmLine: GameData.game.boss.angry.calmLine })).toBe('…이 빛, 생각보다 따뜻하네');
-    // cut-bright는 그림 없음
+    // 그림(2026-11-27 16:36 라이언 확정): tori·three·nowol = public/assets/backgrounds/<id>.webp(npm run assets), cut-bright는 그림 없음
+    const baked = Object.keys(import.meta.glob('../public/assets/backgrounds/*.webp'));
+    for (const id of ['cut-tori', 'cut-three', 'cut-nowol'] as const) {
+      expect(C.cuts[id].art).toBe(`${id}.webp`);
+      expect(baked).toContain(`../public/assets/backgrounds/${id}.webp`);
+    }
+    for (const f of ['story-01-village', 'story-02-source', 'story-03-lost-friends', 'story-04-voices', 'story-05-shard', 'story-06-morning']) expect(baked).toContain(`../public/assets/backgrounds/${f}.webp`);
     expect(C.cuts['cut-bright'].art).toBeNull();
   });
 

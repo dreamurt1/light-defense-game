@@ -6,6 +6,7 @@ import { GameData, characterById, type CutDef } from '../data';
 import type { AlbumEntry } from '../systems/album';
 import { fillText, markup } from '../systems/highlights';
 import { h, svg } from './dom';
+import { cutArtSrc } from './HighlightCut';
 import { chevronLeftIcon, chevronRightIcon } from './icons';
 import { storyCard } from './Story';
 
@@ -32,7 +33,7 @@ export function openAlbumViewer(items: readonly AlbumEntry[], index: number): vo
 export function albumArt(e: AlbumEntry): string | null {
   if (e.story) return storyCard(e.story).src;
   const def: CutDef | undefined = e.cut ? GameData.cuts.cuts[e.cut as keyof typeof GameData.cuts.cuts] : undefined;
-  return def?.art ? `cuts/${def.art}` : null;
+  return cutArtSrc(def?.art);
 }
 
 class AlbumViewer {
@@ -104,6 +105,7 @@ class AlbumViewer {
     this.next.toggleAttribute('disabled', this.index === this.items.length - 1);
     const nav = h('div', { class: 'album-view__bar' }, this.prev, h('span', { class: 'album-view__count' }, `${this.index + 1} / ${this.items.length}`), this.next, this.closeBtn);
     this.el.dataset.id = e.id;
+    this.el.dataset.kind = e.story ? 'story' : 'cut';
     this.el.replaceChildren(art, h('div', { class: 'hcut__band' }, h('h2', { class: 'hcut__title', id: 'album-view-title' }, e.title), h('div', { class: 'hcut__lines' }, ...lines), nav));
   }
 

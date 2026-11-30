@@ -397,7 +397,7 @@ export interface CutLineDef {
 export interface CutDef {
   title: string;
   lines: CutLineDef[];
-  /** public/cuts/ 안의 그림 파일 (없으면 null — 아침 배경 + 글) */
+  /** public/assets/backgrounds/ 안의 그림 파일 (없으면 null — 아침 배경 + 글) */
   art: string | null;
 }
 export interface BannerDef {
