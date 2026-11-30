@@ -117,13 +117,15 @@
       .splash__hero.is-in .splash__glow {
         animation: splash-glow 0.9s ease-in-out infinite alternate;
       }
+      /* 영문 로고 (2026-11-30 23:29 라이언 — 기획 1130-2331): 고운바탕 700, 기울이지 않음, 자간 0.02em.
+         고운바탕 700을 제때(1.2초 안) 받으면 .fonts-logo가 붙어 바뀌고, 못 받으면 Pretendard 700(기울이지 않음) 그대로 */
       .splash__logo {
         margin: 6px 0 0;
         font-size: 44px;
-        font-weight: 900;
-        font-style: italic;
+        font-weight: 700;
+        font-style: normal;
         line-height: 0.95;
-        letter-spacing: -0.01em;
+        letter-spacing: 0.02em;
         color: #ffd76e;
         text-shadow: 0 3px 5px rgba(20, 10, 4, 0.8);
       }
@@ -132,21 +134,29 @@
         font-size: 17px;
         font-weight: 400;
         letter-spacing: 0.32em;
+        /* 줄 높이를 글꼴과 상관없이 고정 — 고운바탕으로 바뀔 때 아래 막대가 밀리지 않게 */
+        line-height: 1.4;
       }
       .splash__slogan {
         margin: 0;
         font-family: 'Gowun Batang', 'Pretendard Variable', Pretendard, 'Noto Sans KR', serif;
         font-size: 15px;
+        line-height: 1.4;
         color: rgba(246, 241, 231, 0.88);
+      }
+      .fonts-logo .splash__logo {
+        font-family: 'Gowun Batang', 'Pretendard Variable', Pretendard, 'Noto Sans KR', serif;
       }
       /* 고운바탕이 받아질 때까지 감춤 (ui/fonts.ts가 .fonts-text를 붙임) — 글꼴이 바뀌며 번쩍이지 않게 */
       /* 게임 코드가 늦게 와도(느린 인터넷) 1.2초 뒤엔 CSS만으로 보인다 */
+      .splash__logo,
       .splash__ko,
       .splash__slogan {
         opacity: 0;
         transition: opacity 0.35s ease-out;
         animation: splash-text-in 0.35s ease-out 1.2s forwards;
       }
+      .fonts-text .splash__logo,
       .fonts-text .splash__ko,
       .fonts-text .splash__slogan {
         opacity: 1;
@@ -179,6 +189,7 @@
       .splash__note {
         margin: 0;
         font-size: 13px;
+        line-height: 1.4;
         color: rgba(246, 241, 231, 0.82);
       }
       /* 가로로 든 휴대폰처럼 낮은 화면 (2026-11-06): 실루엣을 왼쪽, 글자를 오른쪽에 나란히 */

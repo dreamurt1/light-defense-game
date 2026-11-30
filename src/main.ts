@@ -1,6 +1,8 @@
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 // 고운바탕 400 (2026-11-30 라이언 — 이야기·제목·대사만, SIL OFL, 직접 내려줌 · 글자 범위별로 쪼갠 파일이라 쓰는 글자 조각만 받음)
 import '@fontsource/gowun-batang/400.css';
+// 로딩 화면 영문 로고 'LIGHT DEFENSE' = 고운바탕 700 (2026-11-30 23:29 라이언 — 기획 1130-2331, 영문 조각만 · 약 20KB)
+import '@fontsource/gowun-batang/latin-700.css';
 import './style.css';
 import './ui/screens.css';
 import './ui/sticks.css';

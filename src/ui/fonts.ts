@@ -1,12 +1,15 @@
 // 글꼴 미리 받기 (2026-11-30 16:48 라이언 — 기획 1130-1650): 이야기·제목·대사 = 고운바탕 400(@fontsource, 글자 범위별 조각), 화면 조작 = Pretendard.
 //  - 스플래시가 떠 있는 동안 게임에 나오는 글자 조각을 미리 받아 둔다 → 캔버스 말풍선(Phaser Text)이 처음 그려질 때도 고운바탕
 //    (캔버스는 글꼴이 늦게 와도 다시 그리지 않으므로, 데이터 속 모든 한글 글자를 한 번에 요청 — 쓰는 조각만 내려옴)
-//  - 스플래시의 한글 제목·슬로건은 받을 때까지 감춰 두었다가 보인다(.fonts-text, 늦어도 1.2초) — 글꼴이 바뀌며 번쩍이지 않게
+//  - 스플래시의 영문 로고·한글 제목·슬로건은 받을 때까지 감춰 두었다가 보인다(.fonts-text, 늦어도 1.2초) — 글꼴이 바뀌며 번쩍이지 않게
+//  - 영문 로고 = 고운바탕 700(2026-11-30 23:29 라이언 — 기획 1130-2331): 1.2초 안에 받으면 .fonts-logo(고운바탕), 못 받으면 Pretendard 700 그대로(늦게 와도 바꾸지 않음)
 import { GameData } from '../data';
 
 /** 캔버스 글자(말풍선)에 쓰는 글꼴 이름 */
 export const TEXT_FONT = '"Gowun Batang", "Pretendard Variable", Pretendard, "Noto Sans KR", serif';
 const FACE = '400 16px "Gowun Batang"';
+const LOGO_FACE = '700 44px "Gowun Batang"';
+const LOGO = 'LIGHT DEFENSE';
 /** 스플래시 글 + 데이터에 없는 화면 문장(이야기 카드·결과·아침 등은 코드에 있음 — 자주 쓰는 글자 조각을 함께) */
 const SPLASH = '라이트 디펜스 작은 빛으로, 밤을 지켜요.';
 const UI_TEXT =
@@ -30,15 +33,25 @@ export function warmTextFont(): void {
   if (warmed || typeof document === 'undefined' || !document.fonts) return;
   warmed = true;
   const root = document.documentElement;
-  const reveal = (): void => root.classList.add('fonts-text');
+  let revealed = false;
+  const reveal = (): void => {
+    if (revealed) return;
+    revealed = true;
+    root.classList.add('fonts-text');
+  };
   const fallback = window.setTimeout(reveal, 1200);
-  void document.fonts
-    .load(FACE, SPLASH)
-    .catch(() => undefined)
-    .finally(() => {
-      window.clearTimeout(fallback);
-      reveal();
-      // 나머지 게임 글자는 그다음에 (말풍선이 처음 뜨기 전에 끝나면 됨)
-      void document.fonts.load(FACE, gameChars()).catch(() => undefined);
-    });
+  // 로고: 700 글꼴 파일이 실제로 받아졌을 때만 고운바탕으로(400을 굵게 흉내 내지 않게)
+  const logo = document.fonts
+    .load(LOGO_FACE, LOGO)
+    .then((faces) => {
+      if (!revealed && faces.some((f) => f.weight === '700' && f.status === 'loaded')) root.classList.add('fonts-logo');
+    })
+    .catch(() => undefined);
+  const text = document.fonts.load(FACE, SPLASH).catch(() => undefined);
+  void Promise.all([logo, text]).finally(() => {
+    window.clearTimeout(fallback);
+    reveal();
+    // 나머지 게임 글자는 그다음에 (말풍선이 처음 뜨기 전에 끝나면 됨)
+    void document.fonts.load(FACE, gameChars()).catch(() => undefined);
+  });
 }
