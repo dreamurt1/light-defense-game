@@ -13,6 +13,7 @@
     "assets": "node scripts/export-assets.mjs",
     "art:import": "node scripts/export-assets.mjs",
     "art:lumi": "node scripts/extract-lumi.mjs",
+    "art:splash": "node scripts/splash-shades.mjs",
     "doc:plan": "node scripts/build-plan-pdf.mjs",
     "doc:skill": "node scripts/sync-skill.mjs",
     "art:check": "node scripts/art-check.mjs",

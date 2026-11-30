@@ -78,42 +78,33 @@
         width: min(82vw, 360px);
         text-align: center;
       }
-      /* 로딩 중 고양이 (2026-11-30 라이언: 코드로 그린 등불 대신 — 어두운 면색의 작은 고양이가 오른쪽을 보고 제자리 뜀걸음, 눈은 작은 밝은 노랑).
-         움직임은 transform만, 한 바퀴 0.48초(다리 둘씩 엇갈려 앞뒤로 · 몸이 두 번 살짝 뜸 · 꼬리 흔들기 · 가끔 눈 깜빡) */
-      .splash__cat {
-        width: 112px;
-        height: 80px;
-        overflow: visible;
-        filter: drop-shadow(0 0 16px rgba(255, 200, 87, 0.28));
+      /* 로딩 중 실루엣 (2026-11-30 라이언: 뜀걸음 고양이 대신) — 루미·토리·도토 절대 기준 이미지에서 모양만 따 어두운 면색으로,
+         셋 중 하나가 무작위(지난번에 나온 친구는 빼고). 테두리 바깥 호박빛이 은은하게 살짝 커졌다 작아졌다 —
+         transform·opacity만 움직여 게임 코드를 읽느라 바쁜 동안에도 끊기지 않게. 그림 = npm run art:splash → public/splash/
+         그림 상자 --box 중 가운데 136/180이 실루엣 자리, 둘레(22/180)는 빛이 번질 자리 */
+      .splash__hero {
+        --box: 180px;
+        position: relative;
+        width: calc(var(--box) * 136 / 180);
+        height: calc(var(--box) * 136 / 180);
+        opacity: 0;
+        transition: opacity 0.45s ease-out;
       }
-      .splash-cat__body,
-      .splash-cat__shadow,
-      .splash-cat__tail,
-      .splash-cat__leg,
-      .splash-cat__eyes {
-        transform-box: fill-box;
+      .splash__hero.is-in {
+        opacity: 1;
       }
-      .splash-cat__body {
-        animation: splash-cat-bob 0.24s ease-in-out infinite alternate;
+      .splash__glow,
+      .splash__shade {
+        position: absolute;
+        top: calc(var(--box) * -22 / 180);
+        left: calc(var(--box) * -22 / 180);
+        width: var(--box);
+        height: var(--box);
       }
-      .splash-cat__shadow {
-        transform-origin: center;
-        animation: splash-cat-shadow 0.24s ease-in-out infinite alternate;
-      }
-      .splash-cat__leg {
-        transform-origin: 50% 8%;
-        animation: splash-cat-leg 0.48s ease-in-out infinite alternate;
-      }
-      .splash-cat__leg--b {
-        animation-delay: -0.48s;
-      }
-      .splash-cat__tail {
-        transform-origin: 100% 100%;
-        animation: splash-cat-tail 0.96s ease-in-out infinite alternate;
-      }
-      .splash-cat__eyes {
-        transform-origin: center;
-        animation: splash-cat-blink 3.2s ease-in-out infinite;
+      .splash__glow {
+        transform-origin: 50% 50%;
+        animation: splash-glow 2.2s ease-in-out infinite alternate;
+        will-change: transform, opacity;
       }
       .splash__logo {
         margin: 6px 0 0;
@@ -179,7 +170,7 @@
         font-size: 13px;
         color: rgba(246, 241, 231, 0.82);
       }
-      /* 가로로 든 휴대폰처럼 낮은 화면 (2026-11-06): 등불을 왼쪽, 글자를 오른쪽에 나란히 */
+      /* 가로로 든 휴대폰처럼 낮은 화면 (2026-11-06): 실루엣을 왼쪽, 글자를 오른쪽에 나란히 */
       @media (max-height: 520px) and (orientation: landscape) {
         .splash__inner {
           grid-template-columns: auto 1fr;
@@ -190,7 +181,8 @@
           text-align: left;
           justify-items: start;
         }
-        .splash__cat {
+        .splash__hero {
+          --box: 160px;
           grid-row: 1 / span 6;
           align-self: center;
         }
@@ -201,57 +193,21 @@
           margin-top: 10px;
         }
       }
-      @keyframes splash-cat-bob {
+      /* 빛이 숨 쉬듯: 2.2초에 걸쳐 살짝 커지며 밝아지고, 다시 2.2초에 걸쳐 작아지며 옅어짐 */
+      @keyframes splash-glow {
         from {
-          transform: translateY(0);
+          transform: scale(0.97);
+          opacity: 0.55;
         }
         to {
-          transform: translateY(-3px);
-        }
-      }
-      @keyframes splash-cat-shadow {
-        from {
-          transform: scaleX(1);
-          opacity: 0.42;
-        }
-        to {
-          transform: scaleX(0.86);
-          opacity: 0.3;
-        }
-      }
-      @keyframes splash-cat-leg {
-        from {
-          transform: rotate(26deg);
-        }
-        to {
-          transform: rotate(-26deg);
-        }
-      }
-      @keyframes splash-cat-tail {
-        from {
-          transform: rotate(-8deg);
-        }
-        to {
-          transform: rotate(10deg);
-        }
-      }
-      @keyframes splash-cat-blink {
-        0%,
-        92%,
-        100% {
-          transform: scaleY(1);
-        }
-        95% {
-          transform: scaleY(0.1);
+          transform: scale(1.05);
+          opacity: 0.9;
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .splash-cat__body,
-        .splash-cat__shadow,
-        .splash-cat__leg,
-        .splash-cat__tail,
-        .splash-cat__eyes {
+        .splash__glow {
           animation: none;
+          opacity: 0.8;
         }
       }
     </style>
@@ -265,26 +221,43 @@
     <div id="splash" class="splash" role="status" aria-label="라이트 디펜스를 불러오는 중">
       <div class="splash__bg" aria-hidden="true"></div>
       <div class="splash__inner">
-        <svg class="splash__cat" viewBox="0 0 112 80" aria-hidden="true">
-          <ellipse class="splash-cat__shadow" cx="56" cy="74" rx="30" ry="3.6" fill="#05040c" />
-          <g fill="#1E1932" stroke="rgba(255, 200, 87, 0.28)" stroke-width="1.2" stroke-linejoin="round">
-            <!-- 먼 쪽 다리(조금 어둡게) -->
-            <rect class="splash-cat__leg splash-cat__leg--b" x="35" y="48" width="7" height="22" rx="3.5" fill="#161226" />
-            <rect class="splash-cat__leg splash-cat__leg--a" x="70" y="48" width="7" height="22" rx="3.5" fill="#161226" />
-            <g class="splash-cat__body">
-              <path class="splash-cat__tail" d="M28 46 C 16 44, 10 34, 13 20 C 14 16, 19 16, 19 21 C 17 31, 21 38, 31 41 Z" />
-              <ellipse cx="53" cy="44" rx="26" ry="14" />
-              <path d="M74 25 L 76 8 L 85 20 L 93 20 L 101 8 L 102 26 C 106 30, 107 37, 104 42 C 100 49, 90 52, 82 50 C 74 48, 70 40, 72 33 Z" />
-              <g class="splash-cat__eyes" fill="#FFD76E" stroke="none">
-                <ellipse cx="91" cy="34" rx="2.2" ry="2.6" />
-                <ellipse cx="99.5" cy="34" rx="2" ry="2.5" />
-              </g>
-            </g>
-            <!-- 가까운 쪽 다리 -->
-            <rect class="splash-cat__leg splash-cat__leg--a" x="40" y="48" width="7.5" height="23" rx="3.75" />
-            <rect class="splash-cat__leg splash-cat__leg--b" x="64" y="48" width="7.5" height="23" rx="3.75" />
-          </g>
-        </svg>
+        <div id="splash-hero" class="splash__hero" aria-hidden="true"></div>
+        <script>
+          // 루미·토리·도토 중 하나 (지난번에 나온 친구는 빼고 무작위 — 판 규칙과 무관한 꾸밈이라 core/rng.ts를 쓰지 않음).
+          // 두 그림이 다 오면 함께 나타난다. 저장이 막힌 브라우저면 그냥 셋 중 무작위.
+          (function () {
+            var hero = document.getElementById('splash-hero');
+            var last = null;
+            try {
+              last = localStorage.getItem('ld.splashHero.v1');
+            } catch (e) {}
+            var pool = ['lumi', 'tori', 'doto'].filter(function (id) {
+              return id !== last;
+            });
+            var id = pool[Math.floor(Math.random() * pool.length)];
+            try {
+              localStorage.setItem('ld.splashHero.v1', id);
+            } catch (e) {}
+            hero.setAttribute('data-who', id);
+            var waiting = 2;
+            var done = function () {
+              if (--waiting === 0) hero.classList.add('is-in');
+            };
+            // 빛(뒤) → 실루엣(앞) 순서로 붙인다. 주소를 정한 뒤에 붙여 빈 그림 칸이 생기지 않게
+            [
+              ['splash__glow', '-glow'],
+              ['splash__shade', ''],
+            ].forEach(function (layer) {
+              var img = new Image();
+              img.className = layer[0];
+              img.alt = '';
+              img.decoding = 'async';
+              img.onload = img.onerror = done;
+              img.src = '/splash/' + id + layer[1] + '.webp';
+              hero.appendChild(img);
+            });
+          })();
+        </script>
         <p class="splash__logo">LIGHT<br />DEFENSE</p>
         <span class="splash__ko">라이트 디펜스</span>
         <p class="splash__slogan">작은 빛으로, 밤을 지켜요.</p>
