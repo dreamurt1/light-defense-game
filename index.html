@@ -78,14 +78,42 @@
         width: min(82vw, 360px);
         text-align: center;
       }
-      .splash__lantern {
-        width: 96px;
-        height: 132px;
-        filter: drop-shadow(0 0 28px rgba(255, 200, 87, 0.55));
+      /* 로딩 중 고양이 (2026-11-30 라이언: 코드로 그린 등불 대신 — 어두운 면색의 작은 고양이가 오른쪽을 보고 제자리 뜀걸음, 눈은 작은 밝은 노랑).
+         움직임은 transform만, 한 바퀴 0.48초(다리 둘씩 엇갈려 앞뒤로 · 몸이 두 번 살짝 뜸 · 꼬리 흔들기 · 가끔 눈 깜빡) */
+      .splash__cat {
+        width: 112px;
+        height: 80px;
+        overflow: visible;
+        filter: drop-shadow(0 0 16px rgba(255, 200, 87, 0.28));
       }
-      .splash__flame {
-        transform-origin: 48px 84px;
-        animation: splash-flicker 2.4s ease-in-out infinite;
+      .splash-cat__body,
+      .splash-cat__shadow,
+      .splash-cat__tail,
+      .splash-cat__leg,
+      .splash-cat__eyes {
+        transform-box: fill-box;
+      }
+      .splash-cat__body {
+        animation: splash-cat-bob 0.24s ease-in-out infinite alternate;
+      }
+      .splash-cat__shadow {
+        transform-origin: center;
+        animation: splash-cat-shadow 0.24s ease-in-out infinite alternate;
+      }
+      .splash-cat__leg {
+        transform-origin: 50% 8%;
+        animation: splash-cat-leg 0.48s ease-in-out infinite alternate;
+      }
+      .splash-cat__leg--b {
+        animation-delay: -0.48s;
+      }
+      .splash-cat__tail {
+        transform-origin: 100% 100%;
+        animation: splash-cat-tail 0.96s ease-in-out infinite alternate;
+      }
+      .splash-cat__eyes {
+        transform-origin: center;
+        animation: splash-cat-blink 3.2s ease-in-out infinite;
       }
       .splash__logo {
         margin: 6px 0 0;
@@ -109,15 +137,23 @@
         font-size: 15px;
         color: rgba(246, 241, 231, 0.88);
       }
-      /* 고운바탕이 받아질 때까지 감춤 (ui/fonts.ts가 .fonts-text를 붙임, 늦어도 1.2초) — 글꼴이 바뀌며 번쩍이지 않게 */
+      /* 고운바탕이 받아질 때까지 감춤 (ui/fonts.ts가 .fonts-text를 붙임) — 글꼴이 바뀌며 번쩍이지 않게 */
+      /* 게임 코드가 늦게 와도(느린 인터넷) 1.2초 뒤엔 CSS만으로 보인다 */
       .splash__ko,
       .splash__slogan {
         opacity: 0;
         transition: opacity 0.35s ease-out;
+        animation: splash-text-in 0.35s ease-out 1.2s forwards;
       }
       .fonts-text .splash__ko,
       .fonts-text .splash__slogan {
         opacity: 1;
+        animation: none;
+      }
+      @keyframes splash-text-in {
+        to {
+          opacity: 1;
+        }
       }
       .splash__bar {
         position: relative;
@@ -154,7 +190,7 @@
           text-align: left;
           justify-items: start;
         }
-        .splash__lantern {
+        .splash__cat {
           grid-row: 1 / span 6;
           align-self: center;
         }
@@ -165,19 +201,56 @@
           margin-top: 10px;
         }
       }
-      @keyframes splash-flicker {
-        0%,
-        100% {
-          transform: scale(1, 1);
-          opacity: 1;
+      @keyframes splash-cat-bob {
+        from {
+          transform: translateY(0);
         }
-        45% {
-          transform: scale(0.94, 1.06);
-          opacity: 0.88;
+        to {
+          transform: translateY(-3px);
+        }
+      }
+      @keyframes splash-cat-shadow {
+        from {
+          transform: scaleX(1);
+          opacity: 0.42;
+        }
+        to {
+          transform: scaleX(0.86);
+          opacity: 0.3;
+        }
+      }
+      @keyframes splash-cat-leg {
+        from {
+          transform: rotate(26deg);
+        }
+        to {
+          transform: rotate(-26deg);
+        }
+      }
+      @keyframes splash-cat-tail {
+        from {
+          transform: rotate(-8deg);
+        }
+        to {
+          transform: rotate(10deg);
+        }
+      }
+      @keyframes splash-cat-blink {
+        0%,
+        92%,
+        100% {
+          transform: scaleY(1);
+        }
+        95% {
+          transform: scaleY(0.1);
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .splash__flame {
+        .splash-cat__body,
+        .splash-cat__shadow,
+        .splash-cat__leg,
+        .splash-cat__tail,
+        .splash-cat__eyes {
           animation: none;
         }
       }
@@ -192,24 +265,25 @@
     <div id="splash" class="splash" role="status" aria-label="라이트 디펜스를 불러오는 중">
       <div class="splash__bg" aria-hidden="true"></div>
       <div class="splash__inner">
-        <svg class="splash__lantern" viewBox="0 0 96 132" aria-hidden="true">
-          <defs>
-            <radialGradient id="splash-glass" cx="50%" cy="60%" r="60%">
-              <stop offset="0" stop-color="#FFF4D2" />
-              <stop offset=".55" stop-color="#FFC857" />
-              <stop offset="1" stop-color="#E08A2E" />
-            </radialGradient>
-          </defs>
-          <path d="M48 6a10 10 0 0 0-10 10v6h20v-6A10 10 0 0 0 48 6Z" fill="none" stroke="#9A6B34" stroke-width="4" />
-          <path d="M26 28h44l-6 10H32Z" fill="#9A6B34" />
-          <rect x="30" y="38" width="36" height="66" rx="10" fill="url(#splash-glass)" stroke="#5A3E26" stroke-width="4" />
-          <path d="M48 40v62M31 70h34" stroke="#5A3E26" stroke-width="3" opacity=".55" />
-          <g class="splash__flame">
-            <path d="M48 58c7 9 9 15 9 20a9 9 0 0 1-18 0c0-5 2-11 9-20Z" fill="#FFF1C9" />
-            <path d="M48 68c3 4 4 7 4 10a4 4 0 0 1-8 0c0-3 1-6 4-10Z" fill="#FF8C5A" />
+        <svg class="splash__cat" viewBox="0 0 112 80" aria-hidden="true">
+          <ellipse class="splash-cat__shadow" cx="56" cy="74" rx="30" ry="3.6" fill="#05040c" />
+          <g fill="#1E1932" stroke="rgba(255, 200, 87, 0.28)" stroke-width="1.2" stroke-linejoin="round">
+            <!-- 먼 쪽 다리(조금 어둡게) -->
+            <rect class="splash-cat__leg splash-cat__leg--b" x="35" y="48" width="7" height="22" rx="3.5" fill="#161226" />
+            <rect class="splash-cat__leg splash-cat__leg--a" x="70" y="48" width="7" height="22" rx="3.5" fill="#161226" />
+            <g class="splash-cat__body">
+              <path class="splash-cat__tail" d="M28 46 C 16 44, 10 34, 13 20 C 14 16, 19 16, 19 21 C 17 31, 21 38, 31 41 Z" />
+              <ellipse cx="53" cy="44" rx="26" ry="14" />
+              <path d="M74 25 L 76 8 L 85 20 L 93 20 L 101 8 L 102 26 C 106 30, 107 37, 104 42 C 100 49, 90 52, 82 50 C 74 48, 70 40, 72 33 Z" />
+              <g class="splash-cat__eyes" fill="#FFD76E" stroke="none">
+                <ellipse cx="91" cy="34" rx="2.2" ry="2.6" />
+                <ellipse cx="99.5" cy="34" rx="2" ry="2.5" />
+              </g>
+            </g>
+            <!-- 가까운 쪽 다리 -->
+            <rect class="splash-cat__leg splash-cat__leg--a" x="40" y="48" width="7.5" height="23" rx="3.75" />
+            <rect class="splash-cat__leg splash-cat__leg--b" x="64" y="48" width="7.5" height="23" rx="3.75" />
           </g>
-          <path d="M24 104h48l-4 12H28Z" fill="#9A6B34" />
-          <rect x="22" y="116" width="52" height="8" rx="3" fill="#5A3E26" />
         </svg>
         <p class="splash__logo">LIGHT<br />DEFENSE</p>
         <span class="splash__ko">라이트 디펜스</span>

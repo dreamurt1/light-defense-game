@@ -28,7 +28,7 @@ index.html 스플래시 → Boot → Preload ─(ui:load-progress)→ 스플래�
 
 | 화면 | 구현 | 핵심 요소 |
 |---|---|---|
-| 스플래시 | `index.html` + `ui/Splash.ts` | 흐린 홈 그림·일렁이는 등불·로고·슬로건·불러오기 막대. Preload 진행을 채운 뒤 최소 1.2초 후 사라짐 |
+| 스플래시 | `index.html` + `ui/Splash.ts` | 흐린 홈 그림·제자리 뜀걸음 고양이(2026-11-30 라이언 — 옛 코드 등불 대신: 어두운 면색의 작은 고양이가 오른쪽을 보고 제자리에서 뛰고 눈은 작은 밝은 노랑, SVG + CSS transform만, 움직임 줄이기면 멈춤)·로고·한글 제목·슬로건(고운바탕 — 받을 때까지 감췄다가, 늦어도 1.2초 뒤 CSS만으로 보임)·불러오기 막대. Preload 진행을 채운 뒤 최소 1.2초 후 사라짐 |
 | 홈 | `ui/screens/HomeScreen.ts`, 정본 `docs/design/HOME_SCREEN.md` | 아래 '홈 상세' |
 | 선택 | `SelectScreen.ts` | 아래 '선택 상세' |
 | 상점 | `ShopScreen.ts` | 겉모습만. **빛 색** 5가지(호박빛 기본 · 새벽빛 ✦10 · 민트빛 ✦15 · 달빛 ✦20 · 별빛 ✦30 — 별가루로 산다, 2026-11-23, `cosmetics.json`)는 빛을 보낼 때의 별·휘두름·조준 원뿔 색을 바꾼다(`core/lightColor.ts`). **꾸미기**(2026-11-24, 옛 '스킨' 탭 — 묶음 둘 × 3칸, 세로는 제목이 줄 위, 가로는 6칸 한 줄에 제목 둘): 빛 모양 별 ✦0 · 달 ✦20 · 씨앗 ✦20(달·씨앗은 그 친구를 되찾은 뒤 — 전엔 "토리와 함께한 뒤"·"도토와 함께한 뒤") = 날아가는 별·맞힌 자리 반짝임만(`entities/lightShapeArt.ts`), 걸음 빛 없음 · 반딧불 가루 ✦15(MINT) · 별가루 흔적 ✦15(AMBER) = 걷는 동안 발밑 점(`scenes/play/Trail.ts`, `game.json trail` — 120ms마다·동시 8·600ms, 은신·쓰러짐·무적 중 없음). 가진 것은 Progress 목록에 `shape:`·`trail:`을 붙여, 고른 것은 설정 `lightShape`·`trail`. 캐릭터 스킨은 그림이 온 뒤 |
