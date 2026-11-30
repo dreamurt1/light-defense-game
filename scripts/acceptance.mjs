@@ -600,8 +600,9 @@ if (!skipLong) {
       await page.evaluate(`localStorage.setItem('ld.progress.v2', JSON.stringify({ tutorialDone: true })); 1`);
       await page.navigate(BASE);
       // 2026-11-25: 느린 렌더러(WARP)에선 홈이 늦게 떠 고정 대기로는 '상점'을 놓쳤다 → 홈 버튼이 보일 때까지
-      await waitFor(page, `document.documentElement.dataset.screen === 'home' && [...document.querySelectorAll('button')].some((b) => /상점/.test(b.textContent) && b.getBoundingClientRect().width > 0)`, 20000);
-      await sleep(600);
+      // 2026-11-30: 로딩 화면 최소 1.8초(빛 숨쉬기) — 홈이 먼저 그려져도 로딩 화면이 덮고 있는 동안은 누름이 닿지 않는다 → 로딩 화면이 걷힌 뒤에
+      await waitFor(page, `document.documentElement.dataset.screen === 'home' && [...document.querySelectorAll('button')].some((b) => /상점/.test(b.textContent) && b.getBoundingClientRect().width > 0) && (!document.getElementById('splash') || document.getElementById('splash').classList.contains('is-done'))`, 20000);
+      await sleep(800);
       await tap('/상점/');
       const before = await page.evaluate(`document.documentElement.dataset.screen`);
       await pull(true, 380);

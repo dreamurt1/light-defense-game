@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { keyIntent, slideSign, storyMove, swipeIntent } from '../src/systems/storyNav';
 
-// 2026-11-30 라이언(다시 정리한 판): 이야기 카드 좌우로 넘기기
+// 2026-11-30 라이언(다시 정리한 판 + 23:3x 밀기 방향 정정): 이야기 카드 좌우로 넘기기
 const N = 6;
 
 describe('이야기 카드 넘기기 — 입력 → 할 일', () => {
@@ -12,12 +12,12 @@ describe('이야기 카드 넘기기 — 입력 → 할 일', () => {
     expect(storyMove('swipe-prev', 2, N)).toEqual({ kind: 'go', to: 1, dir: -1 });
   });
 
-  it('첫 카드에서 이전(왼쪽 밀기·A·←·Backspace) = 안내 없이 홈 화면', () => {
+  it('첫 카드에서 이전(왼쪽 → 오른쪽 밀기·A·←·Backspace) = 안내 없이 홈 화면', () => {
     expect(storyMove('prev', 0, N)).toEqual({ kind: 'home' });
     expect(storyMove('swipe-prev', 0, N)).toEqual({ kind: 'home' });
   });
 
-  it('마지막 카드에서 다음(오른쪽 밀기·D·→·스페이스) = 안내 없이 튜토리얼 판', () => {
+  it('마지막 카드에서 다음(오른쪽 → 왼쪽 밀기·D·→·스페이스) = 안내 없이 튜토리얼 판', () => {
     expect(storyMove('swipe-next', N - 1, N)).toEqual({ kind: 'done' });
     expect(storyMove('next', N - 1, N)).toEqual({ kind: 'done' });
   });
@@ -27,21 +27,28 @@ describe('이야기 카드 넘기기 — 입력 → 할 일', () => {
   });
 });
 
-describe('밀기 판정 — 화면을 왼쪽으로 밀면 이전, 오른쪽이면 다음 (화살표와 같은 방향)', () => {
+describe('밀기 판정 — 손가락을 오른쪽 → 왼쪽으로 밀면 다음, 왼쪽 → 오른쪽이면 이전 (손 방향 = 가는 카드 방향)', () => {
   it('카드 칸 폭의 18% 넘게 밀면 넘김, 모자라면 제자리', () => {
-    expect(swipeIntent(-80, 0, 400)).toBe('swipe-prev');
-    expect(swipeIntent(80, 0, 400)).toBe('swipe-next');
+    expect(swipeIntent(-80, 0, 400)).toBe('swipe-next');
+    expect(swipeIntent(80, 0, 400)).toBe('swipe-prev');
     expect(swipeIntent(60, 0, 400)).toBeNull();
   });
 
   it('짧아도 빠르게 튕기면 넘김(30px 넘게)', () => {
-    expect(swipeIntent(40, 0.8, 400)).toBe('swipe-next');
+    expect(swipeIntent(40, 0.8, 400)).toBe('swipe-prev');
+    expect(swipeIntent(-40, -0.8, 400)).toBe('swipe-next');
     expect(swipeIntent(-20, -1.2, 400)).toBeNull();
   });
 
-  it('카드는 손가락 방향으로 미끄러진다: 다음 = 오른쪽으로 나감, 이전 = 왼쪽으로', () => {
-    expect(slideSign(1)).toBe(1);
-    expect(slideSign(-1)).toBe(-1);
+  it('카드는 손가락이 민 쪽으로 미끄러진다: 다음 = 왼쪽으로 나가고 새 카드는 오른쪽에서, 이전 = 오른쪽으로 나가고 새 카드는 왼쪽에서', () => {
+    expect(slideSign(1)).toBe(-1);
+    expect(slideSign(-1)).toBe(1);
+    // 오른쪽 → 왼쪽(dx < 0)으로 밀면 다음 카드로, 지금 카드는 손가락처럼 왼쪽으로 나간다 (반대도 같게)
+    for (const dx of [-80, 80]) {
+      const m = storyMove(swipeIntent(dx, 0, 400)!, 2, N);
+      expect(m.kind).toBe('go');
+      if (m.kind === 'go') expect(slideSign(m.dir)).toBe(Math.sign(dx));
+    }
   });
 });
 
