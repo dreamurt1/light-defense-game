@@ -758,6 +758,30 @@ if (!skipLong) {
       album.opened === 'cut-tori' && album.closed === null && album.fresh === '밤의 기억 0/10' && album.seen && album.errs.length === 0,
     album,
   );
+  // I23 글꼴 (2026-11-30 16:48 라이언 — 기획 1130-1650): 이야기·제목·대사 = 고운바탕 400, 버튼·숫자 = Pretendard, 732×300에서도 고운바탕 글 15px 이상
+  const typo = await (async () => {
+    const page = await openPage({ width: 732, height: 300, scale: 1, phone: true });
+    const fam = (sel) => `(() => { const e = document.querySelector('${sel}'); if (!e) return null; const cs = getComputedStyle(e); return { family: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(), weight: cs.fontWeight, size: parseFloat(cs.fontSize) }; })()`;
+    try {
+      await page.navigate(`${BASE}?screen=home`);
+      await waitFor(page, `document.documentElement.dataset.screen === 'home'`, 20000);
+      await sleep(1500);
+      await page.evaluate(`(async () => { const m = await import('/src/ui/Story.ts'); m.openStory({}); return 1; })()`);
+      await sleep(1200);
+      const story = await page.evaluate(fam('.story__text p'));
+      const button = await page.evaluate(fam('.story__next'));
+      const loaded = await page.evaluate(`document.fonts.check('400 16px "Gowun Batang"', '숲 너머에 빛의 마을')`);
+      await page.evaluate(`(async () => (await import('/src/ui/Story.ts')).closeStory())()`);
+      return { story, button, loaded, errs: errorsOf(page) };
+    } finally {
+      page.close();
+    }
+  })();
+  record(
+    'I23 글꼴(2026-11-30) — 이야기·제목·대사 = 고운바탕 400, 버튼·숫자 = Pretendard, 732×300에서도 글 15px 이상',
+    typo.story?.family === 'Gowun Batang' && typo.story.weight === '400' && typo.story.size >= 15 && /Pretendard/.test(typo.button?.family ?? '') && typo.loaded && typo.errs.length === 0,
+    typo,
+  );
   record('I 런 점검 중 콘솔 오류', flow.errs.length + parade.errs.length === 0, [...flow.errs, ...parade.errs]);
 }
 

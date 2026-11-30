@@ -98,14 +98,26 @@
         text-shadow: 0 3px 5px rgba(20, 10, 4, 0.8);
       }
       .splash__ko {
-        font-size: 16px;
-        font-weight: 700;
+        font-family: 'Gowun Batang', 'Pretendard Variable', Pretendard, 'Noto Sans KR', serif;
+        font-size: 17px;
+        font-weight: 400;
         letter-spacing: 0.32em;
       }
       .splash__slogan {
         margin: 0;
-        font-size: 14px;
+        font-family: 'Gowun Batang', 'Pretendard Variable', Pretendard, 'Noto Sans KR', serif;
+        font-size: 15px;
         color: rgba(246, 241, 231, 0.88);
+      }
+      /* 고운바탕이 받아질 때까지 감춤 (ui/fonts.ts가 .fonts-text를 붙임, 늦어도 1.2초) — 글꼴이 바뀌며 번쩍이지 않게 */
+      .splash__ko,
+      .splash__slogan {
+        opacity: 0;
+        transition: opacity 0.35s ease-out;
+      }
+      .fonts-text .splash__ko,
+      .fonts-text .splash__slogan {
+        opacity: 1;
       }
       .splash__bar {
         position: relative;

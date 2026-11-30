@@ -1,4 +1,6 @@
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+// 고운바탕 400 (2026-11-30 라이언 — 이야기·제목·대사만, SIL OFL, 직접 내려줌 · 글자 범위별로 쪼갠 파일이라 쓰는 글자 조각만 받음)
+import '@fontsource/gowun-batang/400.css';
 import './style.css';
 import './ui/screens.css';
 import './ui/sticks.css';
@@ -6,6 +8,7 @@ import './ui/finish.css';
 import './ui/story.css';
 import './ui/run.css';
 import './ui/highlight.css';
+import './ui/typography.css';
 import Phaser from 'phaser';
 import { gameConfig } from './config';
 import { mountUi } from './ui/UiRoot';
@@ -16,6 +19,7 @@ import { installRunFlow } from './core/runFlow';
 import { installAudio } from './audio/Sound';
 import { installPullRefresh } from './ui/PullRefresh';
 import { installAutoFullscreen } from './ui/fullscreen';
+import { warmTextFont } from './ui/fonts';
 import { installGlobalErrorLog } from './core/errorLog';
 import { installContextGuard, installDebugOverlay } from './ui/healthGuard';
 import { installPerfGuard } from './core/perfGuard';
@@ -42,6 +46,7 @@ installAudio();
 installPullRefresh();
 // 휴대폰은 첫 탭에서 전체 화면 (2026-11-20)
 installAutoFullscreen();
+warmTextFont();
 const uiRoot = document.getElementById('ui');
 if (uiRoot) mountUi(uiRoot, game);
 

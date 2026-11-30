@@ -1,0 +1,92 @@
+/* 글꼴 나눠 쓰기 (2026-11-30 16:48 라이언 — 기획 1130-1650): 이야기·제목·대사 = 고운바탕(--font-text, 400만), 화면 조작·숫자 = Pretendard(--font-ui).
+   고운바탕은 400 한 굵기만 불러오므로 가짜 굵게(브라우저가 두껍게 그림)가 나오지 않게 이 글들은 400으로 둔다.
+   맨 마지막에 불러와(main.ts) 다른 화면 CSS보다 뒤에 온다. */
+
+/* 이야기 카드 */
+.story__text p,
+.story__text p + p {
+  font-family: var(--font-text);
+  font-weight: 400;
+}
+
+/* 하이라이트 컷 · 밤의 기억 보기: 제목 + 대사 (말한 이 이름은 화면 글꼴 그대로) */
+.hcut__title,
+.hcut__say {
+  font-family: var(--font-text);
+  font-weight: 400;
+}
+
+/* 초상 배너(판 중 대사) */
+.pline__text,
+.pline__sub {
+  font-family: var(--font-text);
+  font-weight: 400;
+}
+
+/* 튜토리얼 단계 안내 문장 (단계 번호는 화면 글꼴) */
+.guide__text,
+.guide__sub {
+  font-family: var(--font-text);
+  font-weight: 400;
+}
+
+/* 아침 화면: "밤 n이 밝았어요" · 아래 줄 · 지금 길 · 다음 밤 · 새 지역 카드 */
+.screen--morning .sheet__title,
+.screen--morning .sheet__subtitle,
+.morning__path,
+.morning__path-now,
+.morning__preview,
+.morning__region-title,
+.morning__region-line {
+  font-family: var(--font-text);
+  font-weight: 400;
+}
+
+/* 결과 화면: 제목 + 부제 */
+.sheet--result .sheet__title,
+.sheet--result .sheet__subtitle {
+  font-family: var(--font-text);
+  font-weight: 400;
+}
+
+/* 가장 작은 글자 크기 15px (기획 1130-1650: 휴대폰 낮은 가로 732×300에서도 고운바탕 글은 15px 이상).
+   가로 화면 규칙보다 앞서도록 :root를 붙인다. 부모 크기를 따르는 글(대사 칸)은 max(15px, 1em) */
+:root .story__text p {
+  font-size: max(15px, calc(var(--u) * 21));
+}
+
+:root .story__text p + p {
+  font-size: max(15px, calc(var(--u) * 18));
+}
+
+:root .hcut__say,
+:root .pline__text {
+  font-size: max(15px, 1em);
+}
+
+:root .pline__sub {
+  font-size: max(15px, calc(var(--u) * 14.5));
+}
+
+:root .guide__text {
+  font-size: max(15px, calc(var(--u) * 23));
+}
+
+:root .guide__sub {
+  font-size: max(15px, calc(var(--u) * 17));
+}
+
+:root .morning__preview,
+:root .morning__path-now,
+:root .morning__region-line {
+  font-size: max(15px, calc(var(--u) * 15));
+}
+
+:root .morning__path {
+  font-size: max(15px, calc(var(--u) * 16));
+}
+
+:root .screen--morning .sheet__subtitle,
+:root .sheet--result .sheet__subtitle {
+  font-size: max(15px, calc(var(--u) * 17));
+}

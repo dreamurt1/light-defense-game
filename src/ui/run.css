@@ -564,7 +564,8 @@
   }
 }
 
-/* 가로 아침: 넓은 판을 두 칸으로 — 왼쪽 제목·통계, 오른쪽 하트·레벨·상점, 아래 버튼 한 줄 (732×300에서도 버튼이 첫 화면에, 2026-11-23) */
+/* 가로 아침: 넓은 판을 두 칸으로 — 왼쪽 제목·통계, 오른쪽 하트·레벨·상점, 아래 버튼 한 줄 (732×300에서도 버튼이 첫 화면에, 2026-11-23)
+   '다음 밤'은 두 칸 전체 너비 (2026-11-30 고운바탕 15px: 왼쪽 칸에선 두 줄로 접혀 넘쳤음 — '지금 길'은 왼쪽 칸 그대로, 상점 옆) */
 :root[data-layout='landscape'] .morning__panel {
   width: min(100%, calc(var(--u) * 880));
   display: grid;
@@ -578,7 +579,7 @@
     'stats run'
     'stats shop'
     'pathnow shop'
-    'preview shop'
+    'preview preview'
     'actions actions';
   /* 모두 내용 높이 — 늘어나는 행(1fr)은 판 높이가 막힐 때 내용보다 줄어 통계와 아래 두 줄이 겹쳤음(844×390, 2026-11-25) */
   grid-template-rows: repeat(10, auto);

@@ -1,6 +1,7 @@
 // 말풍선 (2026-11-13 컨셉 시연판): 패시브 주민·빛을 잃은 친구·노월의 짧은 대사. 따라갈 대상 위에 잠깐 떴다 사라진다.
 import Phaser from 'phaser';
 import { bakeTexture } from './bake';
+import { TEXT_FONT } from '../ui/fonts';
 
 const DEPTH = 7000;
 const PAD = { x: 10, y: 6 };
@@ -12,7 +13,7 @@ const current = new WeakMap<Phaser.GameObjects.Container, () => void>();
 export function sayAbove(scene: Phaser.Scene, target: Phaser.GameObjects.Container, text: string, offsetY = -64, ms = 2200): void {
   current.get(target)?.();
   const label = scene.add
-    .text(0, 0, text, { fontFamily: 'Pretendard Variable, Pretendard, "Noto Sans KR", sans-serif', fontSize: '15px', color: '#1B1F3B', fontStyle: '600' })
+    .text(0, 0, text, { fontFamily: TEXT_FONT, fontSize: '16px', color: '#1B1F3B' }) // 2026-11-30 라이언: 대사 = 고운바탕 400(ui/fonts.ts가 미리 받아 둠)
     .setOrigin(0.5)
     .setResolution(Math.max(1, scene.cameras.main.zoom)); // PC 선명도(2026-11-27): 확대돼도 글자가 흐려지지 않게
   const w = Math.ceil(label.width + PAD.x * 2);
