@@ -97,7 +97,6 @@ export class PlayScene extends Phaser.Scene {
   /** 박쥐 필살기 '속도 스턴'으로 느려진 등불지기 (systems/specials.ts) */
   private readonly slow = new KeeperSlow();
   private props!: MapProps;
-  private settingsOpen = false;
   /** 루미가 들어가 있는 풀숲 번호 (-1 = 밖) */
   private bushIn = -1;
   /** 빛을 쏜 뒤 풀숲 속에서도 드러나 있는 남은 시간 */
@@ -195,14 +194,12 @@ export class PlayScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-E', () => this.useItem(1));
     this.input.keyboard?.on('keydown-R', () => this.useItem(2)); // 큰 주머니(아침 준비물)의 세 번째 칸
 
-    // 설정이 열려 있으면 ESC는 설정만 닫는다(SettingsSheet가 먼저 받아 preventDefault). 그때는 일시정지를 풀지 않는다
-    this.input.keyboard?.on('keydown-ESC', (e: KeyboardEvent) => {
-      if (!e.defaultPrevented && !this.settingsOpen) this.togglePause();
-    });
+    // ESC·Backspace는 판 중 뒤로(ui/HistoryNav.ts — 한 번 = 멈추고 설정창, 한 번 더 = 홈, 2026-11-30 라이언)
     this.game.events.on(Phaser.Core.Events.HIDDEN, this.pauseIfRunning, this);
 
     this.unsubscribe = [
       bus.on('ui:pause-toggle', () => this.togglePause()),
+      bus.on('ui:pause', () => this.pauseIfRunning()),
       bus.on('ui:restart', () => this.restart()),
       bus.on('ui:use-item', (e) => this.useItem(e.slot)),
       bus.on('combo:change', (e) => {
@@ -215,7 +212,6 @@ export class PlayScene extends Phaser.Scene {
       bus.on('input:aim', (e) => (this.aiming.stick = e.active ? { angle: e.angle, power: e.power } : null)),
       // 짧은 탭(angle null)은 누르는 동안 반자동으로 이미 쐈으면 다시 쏘지 않는다
       bus.on('input:fire', (e) => this.aiming.shoot(e.angle, e.power === undefined ? Infinity : e.power * this.light.range, this.light, (a, r) => this.fire(a, r))),
-      bus.on('ui:settings', (e) => (this.settingsOpen = e.open)),
       bus.on('ui:layout', () => this.pauseIfRunning()),
       bus.on('night:phase', (e) => {
         if (e.phase !== 'dawn') this.stage.setPhase(e.phase, e.t === 0);

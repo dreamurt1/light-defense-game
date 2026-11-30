@@ -124,6 +124,10 @@ export interface GameEvents {
   'score:change': { score: number; gained: number };
   /** UI → 게임 명령 */
   'ui:pause-toggle': undefined;
+  /** 판이 돌고 있으면 멈춘다(토글 아님, 2026-11-30) */
+  'ui:pause': undefined;
+  /** 판 중 뒤로 한 번 — 전체 화면이 저절로 풀림(모바일 크롬 옆 밀기·PC Esc) 등, HistoryNav가 받아 같은 규칙으로 (2026-11-30) */
+  'ui:back': undefined;
   /** HUD 아이템 칸 누름 (0·1) */
   'ui:use-item': { slot: number };
   'ui:restart': undefined;

@@ -557,8 +557,8 @@ if (!skipLong) {
       { none: decor.none.cards.slice(0, 3), tori: decor.tori.cards.slice(0, 3) },
     );
   }
-  // I19 화면 가장자리에서 당겨 뒤로가기 (2026-11-24 라이언, 11-25 확정): 메뉴 = 뒤로(상점 → 홈), 판 중 = 일시정지, 일시정지 창 위 = 창 닫기 → 판 계속,
-  //     설정 창이 위에 있으면 설정만 닫음, 시스템 뒤로가기도 같은 규칙
+  // I19 판 중 뒤로 (2026-11-30 라이언 — 모든 판·기기·화면 모드 같게): 한 번 = 멈추고 설정창, 한 번 더 = 홈 화면.
+  //     뒤로 = 양옆 당기기 · 시스템 뒤로 · ESC · Backspace · 전체 화면이 저절로 풀림(ui:back). 메뉴에서 당기기 = 뒤로(상점 → 홈)
   const edge = await (async () => {
     const page = await openPage({ width: 390, height: 844, scale: 1, phone: true });
     const touch = (type, x, y) => page.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
@@ -579,6 +579,21 @@ if (!skipLong) {
       await touch('touchEnd');
       await sleep(900);
     };
+    const key = async (k, code, vk) => {
+      await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk });
+      await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk });
+      await sleep(700);
+    };
+    const state = () => page.evaluate(`({ paused: !!${SC}?.paused, settings: !document.querySelector('.sheet--settings').hidden, screen: document.documentElement.dataset.screen })`);
+    // 판에 들어가 한 번 눌러 둔다(첫 입력 뒤에 기록이 쌓임 — 그래야 시스템 뒤로가기가 사이트를 나가지 않음)
+    const intoPlay = async () => {
+      await page.navigate(`${BASE}?autoplay=9999&${NIGHT1}&idle`);
+      await waitFor(page, `!!${SC}?.clock && ${SC}.clock.t > 1`, 25000);
+      await sleep(500);
+      await touch('touchStart', 195, 300);
+      await touch('touchEnd');
+      await sleep(700);
+    };
     try {
       await page.navigate(`${BASE}?screen=home`);
       await sleep(1200);
@@ -591,36 +606,46 @@ if (!skipLong) {
       const before = await page.evaluate(`document.documentElement.dataset.screen`);
       await pull(true, 380);
       const after = await page.evaluate(`document.documentElement.dataset.screen`);
-      await page.navigate(`${BASE}?autoplay=9999&${NIGHT1}&idle`);
-      await waitFor(page, `!!${SC}?.clock && ${SC}.clock.t > 1`, 25000);
+      // 양옆 당기기
+      await intoPlay();
+      await pull(false, 360);
+      const pull1 = await state(); // 멈추고 설정창
+      await pull(true, 360);
+      const pull2 = await state(); // 홈
+      // 시스템 뒤로
+      await intoPlay();
+      await page.evaluate('history.back(), 1');
+      await sleep(700);
+      const sys1 = await state();
+      await page.evaluate('history.back(), 1');
+      await sleep(900);
+      const sys2 = await state();
+      // ESC → Backspace
+      await intoPlay();
+      await key('Escape', 'Escape', 27);
+      const esc1 = await state();
+      await key('Backspace', 'Backspace', 8);
+      const esc2 = await state();
+      // 전체 화면이 저절로 풀림(모바일 크롬 옆 밀기·PC Esc = ui:back) 두 번
+      await intoPlay();
+      await page.evaluate(`(async () => { const { bus } = await import('/src/core/events.ts'); bus.emit('ui:back'); return 1; })()`);
       await sleep(600);
-      const state = () => page.evaluate(`({ paused: !!${SC}.paused, sheet: !document.querySelector('.sheet--pause').hidden, settings: !document.querySelector('.sheet--settings').hidden, screen: document.documentElement.dataset.screen })`);
-      await pull(false, 360);
-      const pull1 = await state(); // 일시정지 창
-      await pull(true, 360);
-      const pull2 = await state(); // 창 닫기 → 판 계속
-      await page.evaluate('history.back(), 1');
-      await sleep(700);
-      const sys1 = await state(); // 시스템 뒤로 → 일시정지
-      await page.evaluate('history.back(), 1');
-      await sleep(700);
-      const sys2 = await state(); // 시스템 뒤로 → 창 닫기
-      await pull(false, 360);
-      await page.evaluate(`(async () => { const { bus } = await import('/src/core/events.ts'); bus.emit('ui:open-settings'); return 1; })()`);
-      await sleep(400);
-      await pull(true, 360);
-      const settings = await state(); // 설정만 닫힘, 일시정지 그대로
-      return { before, after, pull1, pull2, sys1, sys2, settings, errs: errorsOf(page) };
+      const fs1 = await state();
+      await page.evaluate(`(async () => { const { bus } = await import('/src/core/events.ts'); bus.emit('ui:back'); return 1; })()`);
+      await sleep(900);
+      const fs2 = await state();
+      return { before, after, pull1, pull2, sys1, sys2, esc1, esc2, fs1, fs2, errs: errorsOf(page) };
     } finally {
       page.close();
     }
   })();
+  const first = (x) => x.paused && x.settings && x.screen === 'play';
+  const home = (x) => x.screen === 'home' && !x.settings;
   record(
-    'I19 가장자리 당겨 뒤로가기(메뉴 상점 → 홈 · 판 중 일시정지 → 다시 당기면 창 닫고 계속 · 설정 창 위에선 설정만 닫음 · 시스템 뒤로가기도 같게)',
+    'I19 판 중 뒤로(한 번 = 멈추고 설정창 · 한 번 더 = 홈 — 양옆 당기기·시스템 뒤로·ESC→Backspace·전체 화면 풀림 모두 같게) · 메뉴 당기기 = 뒤로(상점 → 홈)',
     edge.before === 'shop' && edge.after === 'home' &&
-      edge.pull1.paused && edge.pull1.sheet && !edge.pull2.paused && !edge.pull2.sheet &&
-      edge.sys1.paused && edge.sys1.sheet && !edge.sys2.paused && !edge.sys2.sheet && edge.sys2.screen === 'play' &&
-      edge.settings.paused && edge.settings.sheet && !edge.settings.settings && edge.errs.length === 0,
+      first(edge.pull1) && home(edge.pull2) && first(edge.sys1) && home(edge.sys2) && first(edge.esc1) && home(edge.esc2) && first(edge.fs1) && home(edge.fs2) &&
+      edge.errs.length === 0,
     edge,
   );
   // I20 빛 층 GPU 버퍼 (2026-11-25): 가벼운 모드 = 화면 절반 크기 버퍼를 2배로 올림, 판 중 세로 → 가로로 돌려도 버퍼가 새 화면 크기

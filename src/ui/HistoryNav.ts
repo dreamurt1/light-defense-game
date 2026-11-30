@@ -1,10 +1,11 @@
 // 뒤로가기·앞으로가기 (2026-11-13 라이언): 휴대폰 뒤로 버튼·제스처, 브라우저의 뒤로·앞으로를 앱 안의 단계 이동으로.
 //  - 메뉴 화면(홈·선택·지난 밤들·상점)은 하나씩 방문 기록이 되어 뒤로·앞으로 오간다.
 //    예: 게임하기 → 선택, 뒤로 → 홈, 앞으로 → 다시 선택
-//  - **게임 화면은 기록에 넣지 않는다 → 앞으로가기로 게임에 들어갈 수 없다**(라이언). 게임 중(판·일시정지)에는
-//    뒤로 = 일시정지 창을 띄움, **일시정지 창이 떠 있으면 창을 닫고 판 계속**(메뉴의 '창 닫기'와 같게 — 홈은 창의 버튼으로만),
-//    앞으로 = 아무 일도 하지 않음(기록만 제자리로) — 2026-11-24 라이언 "플레이 중이면 일시정지", 2026-11-25 라이언 확정
-//    일시정지 창 위에 설정 창이 열려 있으면 뒤로 = 설정 창만 닫음(일시정지 그대로)
+//  - **게임 화면은 기록에 넣지 않는다 → 앞으로가기로 게임에 들어갈 수 없다**(라이언). 게임 중(정식 판·튜토리얼·테스트 모두)에는
+//    **뒤로 한 번 = 판을 멈추고 설정창, 한 번 더(멈춰 있거나 설정창이 떠 있을 때) = 홈 화면**(2026-11-30 라이언 — 어떤 기기·전체 화면·가로·세로·작은 창 모두 같게).
+//    뒤로 = 브라우저 뒤로 버튼 · 휴대폰 뒤로 제스처·버튼 · 양옆에서 당기기(EdgeSwipe) · ESC · Backspace(입력칸에 글을 쓰는 중이면 Backspace는 글자 지우기)
+//    · 전체 화면이 저절로 풀림(모바일 크롬 옆 밀기 = 시스템 뒤로가 전체 화면부터 풂, PC Esc — ui/fullscreen.ts가 ui:back). 앞으로 = 아무 일도 하지 않음.
+//    (옛 2026-11-24·25 '뒤로 = 일시정지 창, 한 번 더 = 창 닫고 판 계속'은 바꿈)
 //  - 결과 화면(판이 끝난 뒤): 뒤로 → 판에 들어오기 전 화면, 앞으로 → 다음 기록 화면(게임이 아닌 메뉴)
 //  - 테스트 판·튜토리얼 판도 판 중 뒤로 = 일시정지(2026-11-24 — 옛 "홈 + 테스트 창"은 일시정지 창의 나가기로). 두 판 모두 새로고침하면 그 판을 다시(Router)
 //  - 화면 가장자리에서 당기기(ui/EdgeSwipe.ts)도 같은 뒤로 — installHistoryNav가 돌려주는 back()
@@ -49,8 +50,19 @@ export function installHistoryNav(router: Router, root: HTMLElement): () => void
   bus.on('ui:navigate', () => (runEnded = false));
   // 런의 끝(아침에 집으로 — 결과가 아침 화면 위에 뜸, 2026-11-23)
   bus.on('run:end', () => (runEnded = true));
-  /** 판 중 뒤로 (2026-11-25 라이언 확정): 일시정지 창이 없으면 띄우고, 떠 있으면 닫고 판 계속 — PlayScene.togglePause */
-  const backInPlay = (): void => bus.emit('ui:pause-toggle');
+  let paused = false;
+  bus.on('run:pause', (e) => (paused = e.paused));
+  bus.on('run:start', () => (paused = false));
+  /** 판 중 뒤로 (2026-11-30 라이언): 판이 돌고 있으면 멈추고 설정창, 이미 멈췄거나 설정창이 떠 있으면 홈 화면 */
+  const backInPlay = (): void => {
+    if (!paused && !settingsOpen) {
+      bus.emit('ui:pause');
+      bus.emit('ui:open-settings');
+      return;
+    }
+    if (settingsOpen) bus.emit('ui:close-settings');
+    bus.emit('ui:navigate', { to: 'home' });
+  };
 
   const hint = h('div', { class: 'back-hint', role: 'status', 'aria-live': 'polite' }, '한 번 더 누르면 나가요');
   hint.hidden = true;
@@ -131,6 +143,12 @@ export function installHistoryNav(router: Router, root: HTMLElement): () => void
     const i = st.i;
     const dir = Math.sign(i - pos);
     if (!dir) return;
+    // 게임 중(결과 전, 모든 판): 뒤로 = 멈추고 설정창 → 한 번 더 = 홈, 앞으로 = 아무 일도 (2026-11-30 라이언 — 설정창이 떠 있어도 닫지 않고 홈으로)
+    if (router.screen === 'play' && !runEnded) {
+      shift(pos - i);
+      if (dir < 0) backInPlay();
+      return;
+    }
     if (dir < 0 && closeOverlay()) {
       shift(pos - i);
       return;
@@ -142,12 +160,6 @@ export function installHistoryNav(router: Router, root: HTMLElement): () => void
       return;
     }
     if (router.screen === 'play') {
-      // 게임 중(모든 판 — 테스트·튜토리얼 포함): 뒤로 = 일시정지 창 띄우기 / 떠 있으면 닫고 계속, 앞으로 = 아무 일도 (2026-11-24·25 라이언)
-      if (!runEnded) {
-        shift(pos - i);
-        if (dir < 0) backInPlay();
-        return;
-      }
       // 결과 화면에서 뒤로 → 판에 들어오기 전 화면 (기록은 그 화면 칸 그대로)
       if (dir < 0) {
         shift(pos - i);
@@ -165,10 +177,30 @@ export function installHistoryNav(router: Router, root: HTMLElement): () => void
     show(to);
   });
 
-  // 앱 안의 뒤로 한 번 (가장자리 당기기): 판 중(결과 전)이면 시스템 뒤로와 같게(설정 창 닫기 → 일시정지 띄우기·닫기), 아니면 브라우저 뒤로 → 위 popstate 규칙 그대로
+  const playing = (): boolean => router.screen === 'play' && !runEnded;
+  // ESC·Backspace (2026-11-30 라이언): 판 중이면 뒤로 한 번과 같다 — 판·설정 창의 다른 ESC 처리보다 먼저 받는다(잡는 단계)
+  addEventListener(
+    'keydown',
+    (e) => {
+      if ((e.key !== 'Escape' && e.key !== 'Backspace') || !playing()) return;
+      const t = e.target as HTMLElement | null;
+      const typing = !!t && (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t.isContentEditable);
+      if (e.key === 'Backspace' && typing) return; // 닉네임 칸 글자 지우기
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat) backInPlay();
+    },
+    true,
+  );
+  // 전체 화면이 저절로 풀림(모바일 크롬 옆 밀기·PC Esc) = 판 중 뒤로 한 번 (ui/fullscreen.ts)
+  bus.on('ui:back', () => {
+    if (playing()) backInPlay();
+  });
+
+  // 앱 안의 뒤로 한 번 (가장자리 당기기): 판 중(결과 전)이면 위 규칙(멈추고 설정창 → 홈), 아니면 브라우저 뒤로 → 위 popstate 규칙 그대로
   return (): void => {
-    if (router.screen === 'play' && !runEnded) {
-      if (!closeOverlay()) backInPlay();
+    if (playing()) {
+      backInPlay();
       return;
     }
     history.back();

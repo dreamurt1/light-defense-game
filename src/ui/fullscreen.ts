@@ -1,7 +1,11 @@
 // 휴대폰 전체 화면 (2026-11-20 라이언: 폰으로 접속하면 바로 전체 화면 + 해제 안내).
 // - 홈 화면 앱(PWA, public/manifest.webmanifest의 display: fullscreen)으로 열면 탭 없이 처음부터 전체 화면 — 여기서 할 일 없음.
 // - 브라우저 주소로 열면: 브라우저는 사용자의 손길(탭) 직후에만 전체 화면을 허락하므로 페이지를 연 뒤 첫 탭에서 한 번 들어간다.
-//   설정 '전체 화면' 스위치로 끄면 다음부터 자동으로 들어가지 않는다(phoneFullscreen). 스스로 나가면(좌우 스와이프 등) 그 방문 동안은 다시 끌어들이지 않는다.
+//   설정 '전체 화면' 스위치나 홈 화면 빈 곳 누르기(2026-11-30)로 끄면 다음부터 자동으로 들어가지 않는다(phoneFullscreen).
+// - 저절로 풀림(2026-11-30 라이언: 모바일 크롬 판 중 옆에서 밀면 주소창이 뜸): 안드로이드 크롬은 옆 밀기(시스템 뒤로)에 전체 화면부터 푼다 —
+//   페이지에는 뒤로가기가 오지 않고 fullscreenchange만 와서, 주소창이 뜨는 그 순간은 웹에서 막을 수 없다(브라우저 규칙, 다시 들어가려면 사용자의 탭이 필요).
+//   그래서 우리가 풀지 않았는데 풀리면: 판 중이면 멈추고 설정창을 띄우고, 다음 탭에서 곧바로 전체 화면으로 되돌린다(주소창이 다시 숨음).
+//   홈 화면 앱(PWA)으로 열면 처음부터 전체 화면이라 주소창이 아예 없다 — 옆 밀기 = 뒤로(판 중 일시정지, HistoryNav).
 // - 안내 두 가지(2026-11-21 라이언): 접속하면 '화면을 한 번 누르면…', 들어가면 해제 안내 — 둘 다 2.5초, 세로 화면에서는 홈 '게임하기' 바로 위.
 //   (안내가 사라진 뒤에도 첫 탭은 그대로 전체 화면으로 바꾼다.) 크롬이 위쪽에 띄우는 '위에서 아래로 드래그…'는 브라우저 문구라 바꿀 수 없다.
 import { bus } from '../core/events';
@@ -12,8 +16,8 @@ import { whenSplashGone } from './Splash';
 
 /** 브라우저로 접속했을 때 첫 탭을 기다리며 띄우는 안내 (2026-11-20 라이언) */
 export const TAP_HINT = '화면을 한 번 누르면 전체 화면으로 바뀌어요';
-/** 해제 안내 (2026-11-21 라이언: 옆에서 밀기 또는 위 설정의 '전체 화면' 스위치) */
-export const EXIT_HINT = '옆에서 밀거나 상단 환경설정에서 전체 화면을 풀어요';
+/** 해제 안내 (2026-11-30 라이언: 홈 화면 빈 곳 누르기 또는 설정에서 켜고 끔 — 옛 '옆에서 밀거나…'는 옆 밀기가 주소창을 띄워 바꿈) */
+export const EXIT_HINT = '홈 빈 곳을 누르거나 설정에서 전체 화면을 켜고 꺼요';
 /** 두 안내가 떠 있는 시간 (2026-11-21 라이언) */
 export const HINT_MS = 2500;
 /** '게임하기'와 안내 사이 여백 · 화면 가장자리 여백 (px) */
@@ -38,14 +42,27 @@ export function isAppMode(): boolean {
 
 function enter(): void {
   const root = document.documentElement as HTMLElement & { requestFullscreen(o?: FullscreenOptions): Promise<void> };
-  void root.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined);
+  void root
+    .requestFullscreen({ navigationUI: 'hide' })
+    // PC 크롬·엣지: 전체 화면에서 Esc를 판이 받게(키보드 잠금 — 길게 누르면 브라우저가 전체 화면을 풂). 없는 브라우저는 Esc로 풀리고 = 위 '저절로 풀림'
+    .then(() => (navigator as Navigator & { keyboard?: { lock?(keys: string[]): Promise<void> } }).keyboard?.lock?.(['Escape']))
+    .catch(() => undefined);
 }
 
-/** 설정 스위치: 지금 상태를 바꾸고, 휴대폰이면 다음 방문의 기본값으로도 기억한다 */
+/** 우리가(설정 스위치·홈 빈 곳) 푼 것인지 — fullscreenchange에서 '저절로 풀림'과 가른다 */
+let selfExit = false;
+/** 첫 탭·되돌리기로 저절로 들어간 시각 — 같은 탭이 홈 빈 곳 누르기로 곧바로 다시 끄지 않게 (기기마다 손길 인정 시점이 touchend·click으로 달라 둘 다 올 수 있음) */
+let autoEnteredAt = -Infinity;
+const AUTO_GUARD_MS = 1000;
+
+/** 설정 스위치·홈 빈 곳 누르기: 지금 상태를 바꾸고, 휴대폰이면 다음 방문의 기본값으로도 기억한다 */
 export function toggleFullscreen(): void {
   const on = document.fullscreenElement === null;
   if (on) enter();
-  else void document.exitFullscreen().catch(() => undefined);
+  else {
+    selfExit = true;
+    void document.exitFullscreen().catch(() => (selfExit = false));
+  }
   if (isTouchDevice()) saveSettings({ ...loadSettings(), phoneFullscreen: on });
 }
 
@@ -136,15 +153,49 @@ export function installAutoFullscreen(): void {
     tried = true;
     tapHint.hide();
     for (const t of GESTURES) removeEventListener(t, onGesture, true);
-    if (want) enter();
+    if (want) {
+      autoEnteredAt = performance.now();
+      enter();
+    }
   };
   // 잡는 단계(capture)라 그 탭이 누른 버튼도 그대로 눌린다
   for (const t of GESTURES) addEventListener(t, onGesture, true);
 
   // 해제 안내: 휴대폰에서 전체 화면에 들어갈 때마다, 같은 자리('게임하기' 위)에 2.5초
   const exitHint = makeHint(EXIT_HINT);
+  // 저절로 풀린 뒤 다음 탭에서 되돌리기 (손길로 인정되는 첫 순간, 첫 탭과 같은 방식)
+  const restore = (e: Event): void => {
+    const ua = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+    if (ua ? !ua.isActive : e.type !== 'click') return;
+    for (const t of GESTURES) removeEventListener(t, restore, true);
+    if (document.fullscreenElement === null && loadSettings().phoneFullscreen) {
+      autoEnteredAt = performance.now();
+      enter();
+    }
+  };
   document.addEventListener('fullscreenchange', () => {
-    if (document.fullscreenElement !== null && isTouchDevice()) exitHint.show();
-    else exitHint.hide();
+    if (document.fullscreenElement !== null) {
+      if (isTouchDevice()) exitHint.show();
+      return;
+    }
+    exitHint.hide();
+    const mine = selfExit;
+    selfExit = false;
+    // 우리가 푼 것(설정 스위치·홈 빈 곳)은 그대로. 저절로 풀리면(모바일 크롬 옆 밀기 = 시스템 뒤로, PC Esc) 판 중에는 뒤로 한 번(멈추고 설정창 → 한 번 더 = 홈),
+    // 휴대폰은 다음 탭에서 전체 화면으로 되돌린다(주소창이 다시 숨음)
+    if (mine) return;
+    if (document.documentElement.dataset.screen === 'play') bus.emit('ui:back');
+    if (isTouchDevice() && !isAppMode()) for (const t of GESTURES) addEventListener(t, restore, true);
+  });
+}
+
+/** 홈 화면 빈 곳(버튼·창 밖)을 누르면 전체 화면을 켜고 끈다 (2026-11-30 라이언: "홈 화면에서는 자유자재로") */
+export function installHomeFullscreenToggle(home: HTMLElement): void {
+  home.addEventListener('click', (e) => {
+    if (!document.fullscreenEnabled) return;
+    const t = e.target as Element | null;
+    if (performance.now() - autoEnteredAt < AUTO_GUARD_MS) return;
+    if (!t || t.closest('button, a, input, select, label, textarea, [role="dialog"], [role="switch"], [role="button"], .profile, .home__chips')) return;
+    toggleFullscreen();
   });
 }

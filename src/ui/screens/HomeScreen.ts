@@ -21,6 +21,7 @@ import { formatScore, h, svg } from '../dom';
 import { gearIcon, pawIcon, playIcon, podiumIcon, shopIcon, tutorialIcon } from '../icons';
 import { portraitUrl, screenShell } from './common';
 import { v3Icon } from '../v3Icons';
+import { installHomeFullscreenToggle } from '../fullscreen';
 
 /** 둥근 버튼: 남색 유리 원 + 굵은 선 아이콘 + 아래 글자 (5절 둥근 배지 규칙) */
 function badge(label: string, icon: string, onClick: () => void, aria?: string): HTMLButtonElement {
@@ -91,6 +92,8 @@ export class HomeScreen {
       h('div', { class: 'profile' }, this.avatar, h('span', { class: 'profile__text' }, this.name, this.best)),
       this.chips,
     );
+    // 빈 바탕(버튼·창 밖)을 누르면 전체 화면 켜고 끄기 (2026-11-30 라이언)
+    installHomeFullscreenToggle(this.el);
     this.renderRecord();
   }
 
