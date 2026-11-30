@@ -18,7 +18,7 @@ import { h } from './dom';
 import type { Router } from './Router';
 import { closeAlbumViewer } from './AlbumViewer';
 import { closeHighlightCut } from './HighlightCut';
-import { closeStory } from './Story';
+import { closeStory, requestStoryHome, storyIsOpen } from './Story';
 import { closeTestSheet } from './TestSheet';
 
 /** 기록 한 칸 = 메뉴 화면 하나. 'exit' = 바탕(여기서 뒤로가면 사이트를 나감) */
@@ -144,9 +144,14 @@ export function installHistoryNav(router: Router, root: HTMLElement): () => void
     const dir = Math.sign(i - pos);
     if (!dir) return;
     // 게임 중(결과 전, 모든 판): 뒤로 = 멈추고 설정창 → 한 번 더 = 홈, 앞으로 = 아무 일도 (2026-11-30 라이언 — 설정창이 떠 있어도 닫지 않고 홈으로)
-    if (router.screen === 'play' && !runEnded) {
+    if (router.screen === 'play' && !runEnded && !storyIsOpen()) {
       shift(pos - i);
       if (dir < 0) backInPlay();
+      return;
+    }
+    // 이야기 카드 중 뒤로(브라우저·휴대폰 뒤로·가장자리 당기기) = '홈 화면으로 돌아갈까요?' 확인 창, 한 번 더 = 홈 (2026-11-30 라이언 — 실수 막기)
+    if (dir < 0 && requestStoryHome()) {
+      shift(pos - i);
       return;
     }
     if (dir < 0 && closeOverlay()) {
@@ -182,7 +187,7 @@ export function installHistoryNav(router: Router, root: HTMLElement): () => void
   addEventListener(
     'keydown',
     (e) => {
-      if ((e.key !== 'Escape' && e.key !== 'Backspace') || !playing()) return;
+      if ((e.key !== 'Escape' && e.key !== 'Backspace') || !playing() || storyIsOpen()) return;
       const t = e.target as HTMLElement | null;
       const typing = !!t && (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t.isContentEditable);
       if (e.key === 'Backspace' && typing) return; // 닉네임 칸 글자 지우기
@@ -194,11 +199,13 @@ export function installHistoryNav(router: Router, root: HTMLElement): () => void
   );
   // 전체 화면이 저절로 풀림(모바일 크롬 옆 밀기·PC Esc) = 판 중 뒤로 한 번 (ui/fullscreen.ts)
   bus.on('ui:back', () => {
+    if (requestStoryHome()) return;
     if (playing()) backInPlay();
   });
 
   // 앱 안의 뒤로 한 번 (가장자리 당기기): 판 중(결과 전)이면 위 규칙(멈추고 설정창 → 홈), 아니면 브라우저 뒤로 → 위 popstate 규칙 그대로
   return (): void => {
+    if (requestStoryHome()) return;
     if (playing()) {
       backInPlay();
       return;

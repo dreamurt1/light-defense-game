@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { turnHint } from '../src/core/layout';
 import { loadSettings, volumeGain } from '../src/core/Settings';
 import { manifestEntries } from '../src/audio/Recorded';
-import { EXIT_HINT, HINT_MS, TAP_HINT, autoFullscreenWanted, hintCenterX } from '../src/ui/fullscreen';
+import { EXIT_HINT, FS_HINT, TAP_HINT, autoFullscreenWanted, hintCenterX, hintSeen } from '../src/ui/fullscreen';
 
 const store = (v: unknown) => ({ getItem: () => (v === null ? null : JSON.stringify(v)) });
 
@@ -78,14 +78,16 @@ describe('휴대폰 기본 전체 화면 (2026-11-20)', () => {
 });
 
 describe('전체 화면 해제 안내 (2026-11-20)', () => {
-  it('해제 안내 = 홈 빈 곳 누르기 또는 설정에서 켜고 끔 (2026-11-30 라이언), 크롬의 위에서 드래그·옆 밀기 이야기는 없다', () => {
-    expect(EXIT_HINT).toBe('홈 빈 곳을 누르거나 설정에서 전체 화면을 켜고 꺼요');
-    expect(EXIT_HINT).not.toContain('옆에서');
-    expect(EXIT_HINT).not.toContain('위에서');
+  it('안내는 하나 — 라이언 문구 그대로 (2026-11-30), 옆 밀기·위에서 드래그 이야기는 없다', () => {
+    expect(FS_HINT).toBe('전체화면은 홈 화면의 빈 곳을 누르거나 설정 창에서 켜고 꺼요');
+    expect(TAP_HINT).toBe(FS_HINT);
+    expect(EXIT_HINT).toBe(FS_HINT);
+    expect(FS_HINT).not.toMatch(/옆에서|위에서/);
   });
 
-  it('두 안내는 2.5초 (2026-11-21)', () => {
-    expect(HINT_MS).toBe(2500);
+  it('한 번 보고 누르면 다음부터 띄우지 않는다 (ld.fsHint.v1)', () => {
+    expect(hintSeen({ getItem: () => null })).toBe(false);
+    expect(hintSeen({ getItem: (k: string) => (k === 'ld.fsHint.v1' ? '1' : null) })).toBe(true);
   });
 
   it("안내는 '게임하기' 가운데에 두되 화면 밖으로 나가지 않는다", () => {
@@ -94,8 +96,4 @@ describe('전체 화면 해제 안내 (2026-11-20)', () => {
     expect(hintCenterX(50, 300, 390)).toBe(150 + 8); // 왼쪽 끝
   });
 
-  it('접속 안내는 누르면 전체 화면이 된다고 알려 준다 (2026-11-20)', () => {
-    expect(TAP_HINT).toContain('누르면');
-    expect(TAP_HINT).toContain('전체 화면');
-  });
 });

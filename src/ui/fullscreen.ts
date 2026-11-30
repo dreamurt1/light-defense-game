@@ -6,20 +6,35 @@
 //   페이지에는 뒤로가기가 오지 않고 fullscreenchange만 와서, 주소창이 뜨는 그 순간은 웹에서 막을 수 없다(브라우저 규칙, 다시 들어가려면 사용자의 탭이 필요).
 //   그래서 우리가 풀지 않았는데 풀리면: 판 중이면 멈추고 설정창을 띄우고, 다음 탭에서 곧바로 전체 화면으로 되돌린다(주소창이 다시 숨음).
 //   홈 화면 앱(PWA)으로 열면 처음부터 전체 화면이라 주소창이 아예 없다 — 옆 밀기 = 뒤로(판 중 일시정지, HistoryNav).
-// - 안내 두 가지(2026-11-21 라이언): 접속하면 '화면을 한 번 누르면…', 들어가면 해제 안내 — 둘 다 2.5초, 세로 화면에서는 홈 '게임하기' 바로 위.
-//   (안내가 사라진 뒤에도 첫 탭은 그대로 전체 화면으로 바꾼다.) 크롬이 위쪽에 띄우는 '위에서 아래로 드래그…'는 브라우저 문구라 바꿀 수 없다.
+// - 안내(2026-11-30 라이언 — 하나로): '전체화면은 홈 화면의 빈 곳을 누르거나 설정 창에서 켜고 꺼요' — 처음 방문한 홈 화면에서 곧바로, 첫 클릭·터치 때까지만,
+//   그 뒤로는(다음 방문 포함, ld.fsHint.v1) 띄우지 않는다. 세로 화면에서는 홈 '게임하기' 바로 위. (안내가 사라진 뒤에도 첫 탭은 그대로 전체 화면으로 바꾼다.) 크롬이 위쪽에 띄우는 '위에서 아래로 드래그…'는 브라우저 문구라 바꿀 수 없다.
 import { bus } from '../core/events';
 import { loadSettings, saveSettings } from '../core/Settings';
 import { h } from './dom';
 import { isTouchDevice } from './layout';
 import { whenSplashGone } from './Splash';
 
-/** 브라우저로 접속했을 때 첫 탭을 기다리며 띄우는 안내 (2026-11-20 라이언) */
-export const TAP_HINT = '화면을 한 번 누르면 전체 화면으로 바뀌어요';
-/** 해제 안내 (2026-11-30 라이언: 홈 화면 빈 곳 누르기 또는 설정에서 켜고 끔 — 옛 '옆에서 밀거나…'는 옆 밀기가 주소창을 띄워 바꿈) */
-export const EXIT_HINT = '홈 빈 곳을 누르거나 설정에서 전체 화면을 켜고 꺼요';
-/** 두 안내가 떠 있는 시간 (2026-11-21 라이언) */
-export const HINT_MS = 2500;
+/** 전체 화면 안내 — 하나로 통일 (2026-11-30 라이언 문구 그대로). 처음 방문한 홈 화면에서 곧바로 뜨고 첫 클릭·터치 때까지만, 그 뒤로는 띄우지 않는다(산만함) */
+export const FS_HINT = '전체화면은 홈 화면의 빈 곳을 누르거나 설정 창에서 켜고 꺼요';
+/** 옛 이름 (접속 안내·해제 안내 — 이제 같은 문구) */
+export const TAP_HINT = FS_HINT;
+export const EXIT_HINT = FS_HINT;
+/** 안내를 이미 보고 한 번 눌렀음 (다음 방문부터 띄우지 않음) */
+const HINT_SEEN_KEY = 'ld.fsHint.v1';
+export function hintSeen(storage: Pick<Storage, 'getItem'> = localStorage): boolean {
+  try {
+    return storage.getItem(HINT_SEEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+function markHintSeen(): void {
+  try {
+    localStorage.setItem(HINT_SEEN_KEY, '1');
+  } catch {
+    /* 저장이 막힌 브라우저: 이번 방문만 */
+  }
+}
 /** '게임하기'와 안내 사이 여백 · 화면 가장자리 여백 (px) */
 const GAP = 10;
 const EDGE = 8;
@@ -87,8 +102,8 @@ function sheetOpen(): boolean {
   return [...document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]')].some((d) => !d.hidden && d.offsetParent !== null);
 }
 
-/** 안내 하나를 잠깐 보여 준다 (보이는 동안 화면 크기가 바뀌면 — 회전·전체 화면 — 자리를 다시 잰다, 아무 데나 누르면 바로 사라진다) */
-function makeHint(text: string, extraClass = ''): { show(): void; hide(): void } {
+/** 안내 하나를 보여 준다 — 첫 클릭·터치(아무 데나)까지 떠 있다가 사라지고 onDismiss (보이는 동안 화면 크기가 바뀌면 — 회전·전체 화면 — 자리를 다시 잰다) */
+function makeHint(text: string, extraClass = '', onDismiss?: () => void): { show(): void; hide(): void } {
   const el = h('div', { class: `fs-hint ${extraClass}`.trim(), role: 'status', 'aria-live': 'polite' }, text);
   document.body.append(el);
   let timer = 0;
@@ -103,6 +118,7 @@ function makeHint(text: string, extraClass = ''): { show(): void; hide(): void }
       if (!el.classList.contains('is-on')) return;
       window.clearTimeout(timer);
       el.classList.remove('is-on');
+      onDismiss?.();
     },
     true,
   );
@@ -112,7 +128,6 @@ function makeHint(text: string, extraClass = ''): { show(): void; hide(): void }
       placeAboveStart(el);
       el.classList.add('is-on');
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => el.classList.remove('is-on'), HINT_MS);
       // 전체 화면이 되며 화면이 커지는 동안 '게임하기'가 움직인다 → 조금 뒤 한 번 더
       window.setTimeout(replace, 300);
     },
@@ -138,10 +153,13 @@ export function installAutoFullscreen(): void {
       app: isAppMode(),
     });
 
-  // 접속 안내: 스플래시가 사라진 뒤, 그 탭이 전체 화면으로 바꿀 때만, 메뉴 화면에서만(판으로 바로 열렸으면 띄우지 않음) — 2.5초
-  const tapHint = makeHint(TAP_HINT, 'fs-hint--tap');
+  // 전체 화면 안내(2026-11-30 라이언): 처음 방문해 홈 화면이 뜨면 곧바로, 첫 클릭·터치 때까지만 — 그 뒤로(다음 방문 포함)는 띄우지 않는다.
+  // 전체 화면을 쓸 수 없는 브라우저(아이폰 사파리 등)·홈 화면 앱·판으로 바로 열린 경우는 띄우지 않는다
+  const tapHint = makeHint(FS_HINT, 'fs-hint--tap', markHintSeen);
   whenSplashGone(() => {
-    if (wanted() && document.documentElement.dataset.screen !== 'play') tapHint.show();
+    if (hintSeen() || !document.fullscreenEnabled || isAppMode()) return;
+    if (document.documentElement.dataset.screen !== 'home') return;
+    tapHint.show();
   });
   bus.on('run:start', () => tapHint.hide());
 
@@ -151,7 +169,6 @@ export function installAutoFullscreen(): void {
     if (ua ? !ua.isActive : e.type !== 'click') return;
     const want = wanted();
     tried = true;
-    tapHint.hide();
     for (const t of GESTURES) removeEventListener(t, onGesture, true);
     if (want) {
       autoEnteredAt = performance.now();
@@ -161,8 +178,6 @@ export function installAutoFullscreen(): void {
   // 잡는 단계(capture)라 그 탭이 누른 버튼도 그대로 눌린다
   for (const t of GESTURES) addEventListener(t, onGesture, true);
 
-  // 해제 안내: 휴대폰에서 전체 화면에 들어갈 때마다, 같은 자리('게임하기' 위)에 2.5초
-  const exitHint = makeHint(EXIT_HINT);
   // 저절로 풀린 뒤 다음 탭에서 되돌리기 (손길로 인정되는 첫 순간, 첫 탭과 같은 방식)
   const restore = (e: Event): void => {
     const ua = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
@@ -174,17 +189,15 @@ export function installAutoFullscreen(): void {
     }
   };
   document.addEventListener('fullscreenchange', () => {
-    if (document.fullscreenElement !== null) {
-      if (isTouchDevice()) exitHint.show();
-      return;
-    }
-    exitHint.hide();
+    // 전체 화면에 들어갈 때마다 띄우던 해제 안내는 없앰(2026-11-30 라이언 — 산만함)
+    if (document.fullscreenElement !== null) return;
     const mine = selfExit;
     selfExit = false;
     // 우리가 푼 것(설정 스위치·홈 빈 곳)은 그대로. 저절로 풀리면(모바일 크롬 옆 밀기 = 시스템 뒤로, PC Esc) 판 중에는 뒤로 한 번(멈추고 설정창 → 한 번 더 = 홈),
     // 휴대폰은 다음 탭에서 전체 화면으로 되돌린다(주소창이 다시 숨음)
     if (mine) return;
-    if (document.documentElement.dataset.screen === 'play') bus.emit('ui:back');
+    // 판 중·이야기 카드 중이면 뒤로 한 번(HistoryNav가 판 = 멈추고 설정창, 이야기 = 홈으로), 메뉴에서는 그대로
+    if (document.documentElement.dataset.screen === 'play' || document.querySelector('.story:not([hidden])')) bus.emit('ui:back');
     if (isTouchDevice() && !isAppMode()) for (const t of GESTURES) addEventListener(t, restore, true);
   });
 }
