@@ -472,3 +472,8 @@
 :root[data-layout='landscape'] .hcut--album[data-kind='story'] .hcut__image {
   object-position: 50% 100%;
 }
+
+/* 세로 앨범의 카드 6(아침): 토리·도토가 그림 맨 왼쪽(폭의 약 10~20%)이라 가운데 62%만 보이면 토리가 빠짐 → 보이는 폭을 그림의 5~67%로 (2026-11-30 라이언 확인) */
+:root:not([data-layout='landscape']) .hcut--album[data-id='story-06'] .hcut__image {
+  left: -8%;
+}
