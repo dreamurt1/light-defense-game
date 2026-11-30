@@ -1,6 +1,7 @@
 // 로딩 화면 실루엣 (2026-11-30 라이언): 루미·토리·도토 절대 기준 이미지(hand-offs/character-canon-26-1127/)에서
-// 모양만 따서 어두운 면색으로 칠한 그림 + 그 테두리 바깥 호박빛 번짐 그림을 만든다 → public/splash/<id>.webp · <id>-glow.webp
-// 두 그림은 같은 상자(BOX², 실루엣 가운데)라 index.html이 겹쳐 놓고, 빛 그림만 살짝 커졌다 작아지며 은은하게 숨 쉰다.
+// 모양만 따서 어두운 면색으로 칠한 그림 + 그 테두리 바깥으로 넓게 번지는 호박빛 그림을 만든다 → public/splash/<id>.webp · <id>-glow.webp
+// 두 그림은 같은 상자(BOX², 실루엣 가운데)라 index.html이 겹쳐 놓는다. 테두리에 붙은 얇은 빛은 실루엣 그림에 CSS로 늘 두고,
+// 넓은 빛 그림만 옅고 작게 ↔ 밝고 크게 숨 쉰다(2026-11-30 라이언 "커졌다 작아졌다가 안 드러남" → 빛 폭 약 5px ↔ 약 30px).
 // 다시 만들기: npm run art:splash  (창 없는 크롬 캔버스로 굽는다 — 다른 그림은 건드리지 않음)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { openPage } from './lib/chrome.mjs';
@@ -11,8 +12,8 @@ const OUT = new URL('public/splash/', ROOT);
 const SRC = { lumi: '1_lumi_concept.png', tori: '2_tori_concept.png', doto: '3_doto_concept.png' };
 
 /** CSS px 상자: 가운데 FIG² 안에 실루엣, 둘레 PAD는 빛이 번질 자리 (index.html .splash__hero와 같은 수) */
-const BOX = 180;
-const PAD = 22;
+const BOX = 216;
+const PAD = 40;
 /** 세 친구가 비슷한 무게로 보이게 √(폭×높이)를 맞추되 FIG 상자를 넘지 않게 (몹 크기 맞춤과 같은 생각) */
 const TARGET = 122;
 const SHADE_RES = 3; // 실루엣은 또렷하게(폰 배율 3까지)
@@ -71,13 +72,13 @@ try {
       const mask = document.createElement('canvas'); mask.width = mask.height = G;
       place(mask.getContext('2d'), GR);
       const blurOf = (r) => { const c = document.createElement('canvas'); c.width = c.height = G; const x = c.getContext('2d', { willReadFrequently: true }); x.filter = 'blur(' + r * GR + 'px)'; x.drawImage(mask, 0, 0); return x.getImageData(0, 0, G, G).data; };
-      const tight = blurOf(3), wide = blurOf(11);
+      const tight = blurOf(5), wide = blurOf(14);
       const gl = document.createElement('canvas'); gl.width = gl.height = G;
       const gx = gl.getContext('2d'); const gi = gx.createImageData(G, G); const gd = gi.data;
       const near = [0xff, 0xe3, 0xa0], far = [0xff, 0xc8, 0x57];
       for (let i = 0; i < gd.length; i += 4) {
-        const t = Math.min(1, (tight[i + 3] / 255) * 1.5), w = wide[i + 3] / 255;
-        const a = 1 - (1 - 0.7 * t) * (1 - 0.55 * w); // 은은하게: 테두리 바로 밖이 가장 밝고 넓게 번지며 사라짐
+        const t = Math.min(1, (tight[i + 3] / 255) * 1.4), w = Math.min(1, (wide[i + 3] / 255) * 1.3);
+        const a = 1 - (1 - 0.6 * t) * (1 - 0.6 * w); // 테두리 바로 밖이 가장 밝고(약 0.84) 30px 남짓 넓게 번지며 사라짐
         const k = t / Math.max(1e-3, t + w);
         for (let j = 0; j < 3; j++) gd[i + j] = Math.round(far[j] + (near[j] - far[j]) * k);
         gd[i + 3] = Math.round(a * 255);

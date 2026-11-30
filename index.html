@@ -79,14 +79,16 @@
         text-align: center;
       }
       /* 로딩 중 실루엣 (2026-11-30 라이언: 뜀걸음 고양이 대신) — 루미·토리·도토 절대 기준 이미지에서 모양만 따 어두운 면색으로,
-         셋 중 하나가 무작위(지난번에 나온 친구는 빼고). 테두리 바깥 호박빛이 은은하게 살짝 커졌다 작아졌다 —
+         셋 중 하나가 무작위(지난번에 나온 친구는 빼고). 테두리 바깥 호박빛이 은은하게 커졌다 작아졌다 —
+         테두리에 붙은 얇은 빛은 늘 있고, 넓게 번지는 빛(그림)이 옅고 작게 ↔ 밝고 크게 숨 쉰다(빛 폭 약 5px ↔ 약 30px).
+         로딩 화면은 보통 1~2초라 한 번 커졌다 작아지는 데 1.8초(라이언 '안 드러남' → 2.2초씩이던 것을 줄이고 폭을 키움).
          transform·opacity만 움직여 게임 코드를 읽느라 바쁜 동안에도 끊기지 않게. 그림 = npm run art:splash → public/splash/
-         그림 상자 --box 중 가운데 136/180이 실루엣 자리, 둘레(22/180)는 빛이 번질 자리 */
+         그림 상자 --box 중 가운데 136/216이 실루엣 자리, 둘레(40/216)는 빛이 번질 자리 */
       .splash__hero {
-        --box: 180px;
+        --box: 216px;
         position: relative;
-        width: calc(var(--box) * 136 / 180);
-        height: calc(var(--box) * 136 / 180);
+        width: calc(var(--box) * 136 / 216);
+        height: calc(var(--box) * 136 / 216);
         opacity: 0;
         transition: opacity 0.45s ease-out;
       }
@@ -96,15 +98,24 @@
       .splash__glow,
       .splash__shade {
         position: absolute;
-        top: calc(var(--box) * -22 / 180);
-        left: calc(var(--box) * -22 / 180);
+        top: calc(var(--box) * -40 / 216);
+        left: calc(var(--box) * -40 / 216);
         width: var(--box);
         height: var(--box);
       }
+      /* 테두리에 붙은 얇은 빛: 움직이지 않아 한 번만 그려진다 */
+      .splash__shade {
+        filter: drop-shadow(0 0 calc(var(--box) * 3 / 216) rgba(255, 214, 120, 0.6));
+      }
       .splash__glow {
         transform-origin: 50% 50%;
-        animation: splash-glow 2.2s ease-in-out infinite alternate;
+        transform: scale(0.94);
+        opacity: 0.12;
         will-change: transform, opacity;
+      }
+      /* 나타난 순간 작고 옅은 데서 시작: 0.9초에 걸쳐 크고 밝게 → 0.9초에 걸쳐 작고 옅게 */
+      .splash__hero.is-in .splash__glow {
+        animation: splash-glow 0.9s ease-in-out infinite alternate;
       }
       .splash__logo {
         margin: 6px 0 0;
@@ -175,14 +186,14 @@
         .splash__inner {
           grid-template-columns: auto 1fr;
           grid-template-rows: repeat(6, auto);
-          column-gap: 28px;
+          column-gap: 36px;
           row-gap: 8px;
           width: min(84vw, 520px);
           text-align: left;
           justify-items: start;
         }
         .splash__hero {
-          --box: 160px;
+          --box: 192px;
           grid-row: 1 / span 6;
           align-self: center;
         }
@@ -193,21 +204,22 @@
           margin-top: 10px;
         }
       }
-      /* 빛이 숨 쉬듯: 2.2초에 걸쳐 살짝 커지며 밝아지고, 다시 2.2초에 걸쳐 작아지며 옅어짐 */
+      /* 빛이 숨 쉬듯: 커지며 밝아지고(0.9초), 작아지며 옅어짐(0.9초) */
       @keyframes splash-glow {
         from {
-          transform: scale(0.97);
-          opacity: 0.55;
+          transform: scale(0.94);
+          opacity: 0.12;
         }
         to {
-          transform: scale(1.05);
-          opacity: 0.9;
+          transform: scale(1.06);
+          opacity: 1;
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .splash__glow {
+        .splash__hero.is-in .splash__glow {
           animation: none;
-          opacity: 0.8;
+          transform: none;
+          opacity: 0.6;
         }
       }
     </style>
