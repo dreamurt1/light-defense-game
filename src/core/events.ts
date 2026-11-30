@@ -133,6 +133,8 @@ export interface GameEvents {
   'ui:restart': undefined;
   // 아래는 화면 이동용 (2026-10-30 화면 레이아웃 추가)
   'ui:assets-ready': undefined;
+  /** 판 그림을 다 받기 전에 판을 시작함 — 스플래시를 다시 띄워 기다림 (2026-12-01, ui/Splash.ts) */
+  'ui:assets-wait': undefined;
   /** 스플래시 불러오기 막대 (0~1) */
   'ui:load-progress': { value: number };
   'ui:navigate': { to: ScreenId };

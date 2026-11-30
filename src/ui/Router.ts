@@ -22,15 +22,31 @@ export class Router {
   private current: ScreenId | null = null;
   /** 판에 들어오기 전 화면 (결과 화면에서 뒤로가기 → 여기로, 2026-11-13) */
   private from: ScreenId = 'home';
+  /** 판 그림(PreloadScene)을 다 받았는가 — 홈·메뉴는 기다리지 않고, 판은 다 받은 뒤에 시작 (2026-12-01 라이언 '폰 로딩이 느림') */
+  private assetsReady = false;
+  /** 판 그림을 기다리는 판 시작 */
+  private pendingPlay = false;
 
   constructor(
     private readonly game: Phaser.Game,
     private readonly root: HTMLElement,
     private readonly views: Partial<Record<ScreenId, ScreenView>>,
   ) {
-    // 테스트 판·튜토리얼 판에서 새로고침하면 그 판을 처음부터 다시 (2026-11-18 라이언), 아니면 홈(개발 주소 옵션)
+    // 테스트 판·튜토리얼 판에서 새로고침하면 그 판을 처음부터 다시 (2026-11-18 라이언) — 그 판은 판 그림을 다 받은 뒤.
+    // 아니면 홈(개발 주소 옵션)을 곧바로 — 판 그림은 뒤에서 마저 받는다 (2026-12-01)
+    const replay = reloadedRun();
+    const firstScreen = initialScreen();
+    const waitAssets = !!replay || firstScreen === 'play';
+    if (!waitAssets) window.setTimeout(() => this.go(firstScreen), 0);
     bus.on('ui:assets-ready', () => {
-      const again = reloadedRun();
+      this.assetsReady = true;
+      if (this.pendingPlay) {
+        this.pendingPlay = false;
+        this.go('play');
+        return;
+      }
+      if (!waitAssets) return;
+      const again = replay;
       if (again?.test) this.play(true, again.stageId, again.characterId ?? undefined, again.night, again.mapId);
       else if (again) {
         RunState.stageId = again.stageId;
@@ -70,6 +86,13 @@ export class Router {
   }
 
   go(to: ScreenId): void {
+    // 판 그림을 아직 받는 중이면 스플래시를 다시 띄워 기다렸다가 판으로 (다른 화면으로 가면 취소)
+    if (to === 'play' && !this.assetsReady) {
+      this.pendingPlay = true;
+      bus.emit('ui:assets-wait');
+      return;
+    }
+    this.pendingPlay = false;
     const scenes = this.game.scene;
     // 판에 들어오기 전 화면 (아침 화면에서 다음 밤으로 가도 그대로 — 결과에서 뒤로가기는 메뉴 화면으로)
     if (to === 'play' && this.current !== 'play' && this.current !== 'morning') this.from = this.current ?? 'home';
