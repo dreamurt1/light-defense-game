@@ -28,6 +28,7 @@ function meter(cls: string, label: string, icon: string, short?: string): { el: 
 
 export class Hud {
   readonly el: HTMLElement;
+  private hpRow!: HTMLElement;
   private readonly clock: HTMLElement;
   private readonly nightLabel = h('span', { class: 'night-clock__label' }, '밤');
   private readonly levelValue = h('span', { class: 'stat__value' });
@@ -95,7 +96,7 @@ export class Hud {
     this.hearts = Array.from({ length: Math.max(G.stage.hearts, G.run.maxHearts) }, () => svg(heartIcon));
     this.hp = h('span', { class: 'vitals__hp-fill' });
     this.heartsBox = h('div', { class: 'vitals__hearts' }, ...this.hearts);
-    const hpRow = h('div', { class: 'vitals__hp-row' }, h('span', { class: 'gauge-label', 'aria-hidden': 'true' }, 'HP'), h('span', { class: 'vitals__hp', role: 'img', 'aria-label': 'HP' }, this.hp));
+    const hpRow = (this.hpRow = h('div', { class: 'vitals__hp-row' }, h('span', { class: 'gauge-label', 'aria-hidden': 'true' }, 'HP'), h('span', { class: 'vitals__hp', role: 'img', 'aria-label': 'HP' }, this.hp)));
     const vitals = h('div', { class: 'vitals', role: 'group', 'aria-label': '루미' }, this.heartsBox, hpRow);
     this.lp = meter('meter--lp', '빛 (LP)', starIcon, 'LP');
     this.source = meter('meter--source', '중앙 광원 HP', crystalIcon); // 글자 없이 결정 아이콘 (2026-11-13 라이언: HUD 글자는 HP·LP로 충분)
@@ -221,7 +222,15 @@ export class Hud {
       this.stations.classList.toggle('is-all', e.total > 0 && e.lit === e.total);
       this.stations.setAttribute('aria-label', `켠 등불 ${e.lit} / ${e.total}`);
     });
-    bus.on('station:lit', () => replay(this.stations, 'is-bump'));
+    bus.on('station:lit', () => {
+      replay(this.stations, 'is-bump');
+      // '+빛'이 중앙에 닿을 즈음 중앙 막대가 오르는 걸 보이게 (2026-12-01)
+      window.setTimeout(() => replay(this.source.el, 'is-gain'), 450);
+    });
+    // 튜토리얼 아래 막대 설명: 칸마다 한 번씩 차례로 반짝 (2026-12-01)
+    bus.on('tutorial:hud', () => {
+      [this.heartsBox, this.hpRow, this.lp.el, this.source.el].forEach((el, i) => window.setTimeout(() => replay(el, 'is-explain'), i * 500));
+    });
     bus.on('run:pause', (e) => this.el.classList.toggle('is-paused', e.paused));
     // 판이 끝나면 위 시계를 결과의 버틴 시간과 같게 맞춘다
     const end = (e: { result: RunResult }) => {

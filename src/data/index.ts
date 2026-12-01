@@ -10,6 +10,7 @@ import cosmeticsJson from './cosmetics.json';
 import cutsJson from './cuts.json';
 import albumJson from './album.json';
 import avatarsJson from './avatars.json';
+import tipsJson from './tips.json';
 import nightsJson from './nights.json';
 import shopJson from './shop.json';
 import obstaclesJson from './obstacles.json';
@@ -97,8 +98,8 @@ export interface GameConfig {
     morningHeal: number;
     maxHearts: number;
     completeLitStations: number;
-    /** 하트로 광원 되살리기 (2026-11-24 다듬기 1차, systems/stageOutcome.ts canReviveSource) */
-    sourceRevive: { enabled: boolean; hpRatio: number; maxPerNight: number; pushRadius: number; invulnSec: number };
+    /** 중앙 광원이 꺼지면 하트 하나 (2026-12-01, systems/stageOutcome.ts sourceOutResult) */
+    sourceRevive: { enabled: boolean; hpRatio: number; pushRadius: number; invulnSec: number };
   };
   /** 빛 레벨 ★ (2026-11-23, systems/growth.ts) */
   growth: {
@@ -442,6 +443,8 @@ export const GameData = {
   album: albumJson.entries as unknown as import('../systems/album').AlbumEntry[],
   /** 프로필 사진 23종 (2026-12-01, systems/avatars.ts) */
   avatars: avatarsJson.avatars as unknown as import('../systems/avatars').AvatarDef[],
+  /** 팁 (2026-12-01, systems/tips.ts) — 라이언 문장 그대로 */
+  tips: tipsJson as unknown as import('../systems/tips').TipsData,
   /** 격자 맵 사전·맵 (2026-11-23, systems/grid.ts) */
   grid: obstaclesJson as unknown as GridDict,
   maps: Object.fromEntries([mapA1, mapA2, mapA3, mapB1, mapB2, mapC1, mapC2].map((m) => [m.id, m as unknown as GridMap])) as Record<string, GridMap>,

@@ -14,6 +14,7 @@ import { Router } from './Router';
 import { SettingsSheet } from './SettingsSheet';
 import { TestSheet } from './TestSheet';
 import { AvatarPicker } from './AvatarPicker';
+import { NightCard } from './NightCard';
 import { Sticks } from './Sticks';
 import { Toast } from './Toast';
 import { createTurnHint } from './TurnHint';
@@ -46,6 +47,7 @@ export function mountUi(root: HTMLElement, game: Phaser.Game): Router {
     new Toast().el,
     // 하이라이트 컷 (2026-11-27): 밤 중 초상 배너는 토스트 자리, 그림 컷은 아침 화면 위
     new PortraitLine().el,
+    new NightCard().el,
     new PauseSheet().el,
     new ResultSheet(ranking).el,
     new HighlightCut().el,

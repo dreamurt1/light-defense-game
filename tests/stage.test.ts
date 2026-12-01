@@ -6,7 +6,7 @@ import { LightPoints } from '../src/systems/lightPoints';
 import { bandOf } from '../src/systems/lightLevel';
 import { CentralSourceState } from '../src/systems/centralSource';
 import { StationState } from '../src/systems/lightStation';
-import { canReviveSource, judgeStage } from '../src/systems/stageOutcome';
+import { canReviveSource, judgeStage, sourceOutResult } from '../src/systems/stageOutcome';
 
 const G = GameData.game;
 const bands = G.lightLevels.bands;
@@ -232,20 +232,33 @@ describe('주인공 특성 (2026-11-17 라이언: 토리 = 빠른 발)', () => {
   });
 });
 
-describe('하트로 광원 되살리기 (2026-11-24 다듬기 1차, 라이언 확정)', () => {
+describe('중앙 광원이 꺼지면 하트 하나 (2026-11-24 → 2026-12-01 라이언: 루미와 같은 규칙)', () => {
   const R = G.run.sourceRevive;
-  it('값: 켜 둠 · HP 40% · 한 밤에 1번 · 밀어내기 240 · 무적 2.5초', () => {
-    expect(R).toMatchObject({ enabled: true, hpRatio: 0.4, maxPerNight: 1, pushRadius: 240, invulnSec: 2.5 });
+  it('값: 켜 둠 · HP 40% · 밀어내기 240 · 무적 2.5초 (한 밤 한 번 제한 없음)', () => {
+    expect(R).toMatchObject({ enabled: true, hpRatio: 0.4, pushRadius: 240, invulnSec: 2.5 });
+    expect('maxPerNight' in R).toBe(false);
   });
-  it('광원 0 + 하트 2개 이상 → 되살림 1회, 두 번째(같은 밤) → 안 됨', () => {
-    expect(canReviveSource(R, { allowed: true, hearts: 3, used: 0 })).toBe(true);
-    expect(canReviveSource(R, { allowed: true, hearts: 3, used: 1 })).toBe(false);
+  it('하트 3 → 2(되살림) → 1(되살림) → 0(그 밤 끝) — 한 밤에 두 번도 되살림', () => {
+    let hearts = 3;
+    const seen: { revive: boolean; hearts: number }[] = [];
+    for (let i = 0; i < 3; i++) {
+      const r = sourceOutResult(R, { allowed: true, hearts });
+      seen.push(r);
+      hearts = r.hearts;
+    }
+    expect(seen).toEqual([
+      { revive: true, hearts: 2 },
+      { revive: true, hearts: 1 },
+      { revive: false, hearts: 0 },
+    ]);
+    // 마지막 하트를 광원이 써서 하트 0 + 꺼짐 → 그 밤 끝, 결과는 '중앙 광원이 잠들었어요'
+    expect(judgeStage({ timeUp: false, hearts: 0, centralOut: true, centralLevel: 0, stationsOn: [true], bands: G.lightLevels.bands })).toEqual({ outcome: 'over', reason: 'central' });
   });
-  it('마지막 하트(1개)는 쓰지 않는다 — 그대로 끝, 튜토리얼·트라이얼(allowed false)도 없음, 끄면 없음', () => {
-    expect(canReviveSource(R, { allowed: true, hearts: 1, used: 0 })).toBe(false);
-    expect(canReviveSource(R, { allowed: true, hearts: 2, used: 0 })).toBe(true);
-    expect(canReviveSource(R, { allowed: false, hearts: 3, used: 0 })).toBe(false);
-    expect(canReviveSource({ ...R, enabled: false }, { allowed: true, hearts: 3, used: 0 })).toBe(false);
+  it('튜토리얼·트라이얼(allowed false)·꺼 둠이면 하트는 그대로(되살림 없음), 안내는 되살릴 수 있을 때만', () => {
+    expect(sourceOutResult(R, { allowed: false, hearts: 3 })).toEqual({ revive: false, hearts: 3 });
+    expect(sourceOutResult({ ...R, enabled: false }, { allowed: true, hearts: 3 })).toEqual({ revive: false, hearts: 3 });
+    expect(canReviveSource(R, { allowed: true, hearts: 2 })).toBe(true);
+    expect(canReviveSource(R, { allowed: true, hearts: 1 })).toBe(false);
   });
   it('되살린 광원: HP 40%, 무적 동안 맞아도 줄지 않고 무적이 끝나면 다시 준다', () => {
     const c = new CentralSourceState(G.central);

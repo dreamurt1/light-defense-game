@@ -46,6 +46,7 @@ import { SourceRevive } from './play/SourceRevive';
 import { DangerRing } from './play/DangerRing';
 import { Trail } from './play/Trail';
 import { applyCamZoom } from '../core/renderZoom';
+import { LightFloat } from './play/LightFloat';
 
 const CFG = GameData.game;
 const OVER_SEC = 1.5; // 오늘은 여기까지 연출 (입력 막고 빛이 사그라듦)
@@ -82,6 +83,7 @@ export class PlayScene extends Phaser.Scene {
   /** 격자 맵 (2026-11-23): 그리기·등불 자리·빛 차단·길찾기 */
   private grid!: GridWorld;
   private paused = false;
+  private held = false; // 밤 시작 카드가 떠 있음 — 시계·적·입력이 멈춤 (2026-12-01, ui/NightCard.ts)
   private ended = false;
   /** 홈의 `테스트` 판(개발 모드만): 적을 만들지 않고 시계를 돌리지 않는다 */
   private test = false;
@@ -122,7 +124,7 @@ export class PlayScene extends Phaser.Scene {
     this.night = new NightRun(this.stageDef, keeperDef.id);
     this.grid = new GridWorld(mapIdFor(this.stageDef));
     const rng = new Rng(RunState.seed);
-    Object.assign(this, { paused: false, ended: false, test: RunState.test, bushIn: -1, revealLeft: 0, time_: 0 });
+    Object.assign(this, { paused: false, held: false, ended: false, test: RunState.test, bushIn: -1, revealLeft: 0, time_: 0 });
     freeze(this, false); // 앞 판이 어떻게 끝났든 멈춘 채 시작하지 않게 (애니메이션 멈춤은 게임 전체에 걸린다, 2026-11-13)
     this.stickMove = { x: 0, y: 0 };
     this.slow.reset();
@@ -200,6 +202,8 @@ export class PlayScene extends Phaser.Scene {
     this.unsubscribe = [
       bus.on('ui:pause-toggle', () => this.togglePause()),
       bus.on('ui:pause', () => this.pauseIfRunning()),
+      bus.on('ui:night-card', (e) => (this.held = e.open)),
+      bus.on('ui:tutorial-hud-skip', () => this.rules.skipHudExplain()),
       bus.on('ui:restart', () => this.restart()),
       bus.on('ui:use-item', (e) => this.useItem(e.slot)),
       bus.on('combo:change', (e) => {
@@ -236,13 +240,14 @@ export class PlayScene extends Phaser.Scene {
     this.night.emitScore(0, 0);
     this.sources.emitStations();
     this.emitVitals();
+    new LightFloat(this, () => this.sources.central.pos); // 등불을 켜면 '+빛'이 중앙으로 (2026-12-01)
     this.clock.start();
     this.rules.start();
     this.cameras.main.fadeIn(400, 18, 15, 36);
   }
 
   override update(_time: number, deltaMs: number): void {
-    if (this.paused) return;
+    if (this.paused || this.held) return;
     const dt = Math.min(deltaMs / 1000, MAX_DT);
     this.time_ += dt;
     if (!this.ended) {
@@ -279,7 +284,7 @@ export class PlayScene extends Phaser.Scene {
     this.emitVitals();
     this.dangerRing.update(dt, this.vitals, this.keeper.pos.x, this.keeper.pos.y + FEET_Y, this.keeper.pos.y - 0.5);
 
-    // 광원이 꺼진 순간 하트가 남았으면 한 밤에 한 번 되살림 (2026-11-24)
+    // 광원이 꺼진 순간 하트 하나 — 남았으면 되살림, 마지막이면 그 밤 끝 (2026-11-24 → 12-01 루미와 같은 규칙)
     this.revive.update(dt, central, this.field.active, this.vitals);
     if (this.revive.tryRevive(central, this.vitals, this.fx, this.field.active)) this.emitVitals(true);
     const calmed = !!this.boss?.calmed;
@@ -372,7 +377,7 @@ export class PlayScene extends Phaser.Scene {
 
   /** 아이템 칸 (HUD 칸 · PC Q/E) */
   private useItem(slot: number): void {
-    if (this.paused || this.ended || this.vitals.down) return;
+    if (this.paused || this.held || this.ended || this.vitals.down) return;
     if (!this.items.use(slot, { vitals: this.vitals, lp: this.lp })) return;
     this.rules.signal('itemUsed');
     this.stage.healGlow();
@@ -463,7 +468,7 @@ export class PlayScene extends Phaser.Scene {
    * reach = 끈 거리만큼(사거리를 넘지 않음)
    */
   fire(angle: number | null, reach = Infinity): boolean {
-    if (this.paused || this.ended || this.vitals.down) return false;
+    if (this.paused || this.held || this.ended || this.vitals.down) return false;
     const origin = this.keeper.pos;
     const a = angle ?? this.autoAngle();
     if (a === null) return false;

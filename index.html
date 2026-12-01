@@ -143,14 +143,27 @@
       }
       /* 고운바탕이 받아질 때까지 감춤 (ui/fonts.ts가 .fonts-text를 붙임) — 글꼴이 바뀌며 번쩍이지 않게 */
       /* 게임 코드가 늦게 와도(느린 인터넷) 1.2초 뒤엔 CSS만으로 보인다 */
+      /* 팁 한 줄 (2026-12-01 라이언 — 기획 order-onboarding-tips §2): 막대·안내 아래, 지난 방문과 다른 팁 */
+      .splash__tip {
+        margin: 2px 0 0;
+        max-width: 100%;
+        font-family: 'Gowun Batang', 'Pretendard Variable', Pretendard, 'Noto Sans KR', serif;
+        font-size: 14.5px;
+        line-height: 1.5;
+        color: #8a8fa8;
+        text-wrap: balance;
+        word-break: keep-all;
+      }
       .splash__logo,
-      .splash__slogan {
+      .splash__slogan,
+      .splash__tip {
         opacity: 0;
         transition: opacity 0.35s ease-out;
         animation: splash-text-in 0.35s ease-out 1.2s forwards;
       }
       .fonts-text .splash__logo,
-      .fonts-text .splash__slogan {
+      .fonts-text .splash__slogan,
+      .fonts-text .splash__tip {
         opacity: 1;
         animation: none;
       }
@@ -188,7 +201,7 @@
       @media (max-height: 520px) and (orientation: landscape) {
         .splash__inner {
           grid-template-columns: auto 1fr;
-          grid-template-rows: repeat(4, auto);
+          grid-template-rows: repeat(5, auto);
           column-gap: 36px;
           row-gap: 8px;
           width: min(84vw, 520px);
@@ -197,7 +210,7 @@
         }
         .splash__hero {
           --box: 192px;
-          grid-row: 1 / span 4;
+          grid-row: 1 / span 5;
           align-self: center;
         }
         .splash__logo {
@@ -286,6 +299,40 @@
         <p class="splash__slogan">작은 빛으로, 밤을 지켜요.</p>
         <div class="splash__bar" aria-hidden="true"><span class="splash__fill"></span></div>
         <p class="splash__note">등불을 켜는 중…</p>
+        <p id="splash-tip" class="splash__tip"></p>
+        <!-- splash-tips -->
+        <script>
+          // 팁 하나: '자주' 무게 3 · '가끔' 무게 1, 지난 방문과 같은 팁은 빼고 (systems/tips.ts pickTip과 같은 규칙)
+          (function () {
+            var tips = window.__ldTips || [];
+            var el = document.getElementById('splash-tip');
+            if (!tips.length || !el) return;
+            var last = null;
+            try {
+              last = localStorage.getItem('ld.splashTip.v1');
+            } catch (e) {}
+            var pool = tips.filter(function (t) {
+              return t[0] !== last;
+            });
+            if (!pool.length) pool = tips;
+            var total = pool.reduce(function (s, t) {
+              return s + t[2];
+            }, 0);
+            var x = Math.random() * total;
+            var pick = pool[pool.length - 1];
+            for (var i = 0; i < pool.length; i++) {
+              x -= pool[i][2];
+              if (x < 0) {
+                pick = pool[i];
+                break;
+              }
+            }
+            el.textContent = pick[1];
+            try {
+              localStorage.setItem('ld.splashTip.v1', pick[0]);
+            } catch (e) {}
+          })();
+        </script>
       </div>
     </div>
 

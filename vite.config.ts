@@ -1,5 +1,10 @@
 import { defineConfig } from 'vitest/config';
 import pkg from './package.json';
+import tipsJson from './src/data/tips.json';
+import { splashPool, type TipsData } from './src/systems/tips';
+
+/** 로딩 화면 팁 (2026-12-01 라이언 — 기획 order-onboarding-tips §2): 게임 코드보다 먼저 보이게 index.html에 [id, 문장, 무게]로 넣는다 */
+const SPLASH_TIPS = splashPool(tipsJson as unknown as TipsData).map((t) => [t.id, t.text, t.weight]);
 
 /** Phaser 원본의 기능 스위치(webpack에서 'typeof X'를 값으로 바꾸던 것). 배포판에서만 바꾼다 */
 const PHASER_FLAGS: Record<string, boolean> = {
@@ -25,6 +30,12 @@ export default defineConfig(({ command }) => ({
       ? { alias: [{ find: /^phaser$/, replacement: '/src/vendor/phaser-slim.cjs' }] }
       : {},
   plugins: [
+    {
+      name: 'splash-tips',
+      transformIndexHtml(html: string) {
+        return html.replace('<!-- splash-tips -->', `<script>window.__ldTips = ${JSON.stringify(SPLASH_TIPS)};</script>`);
+      },
+    },
     {
       name: 'phaser-feature-flags',
       apply: 'build',

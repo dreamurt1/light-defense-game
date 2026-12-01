@@ -453,13 +453,14 @@ if (!skipLong) {
     }),
   );
   record('I10 노월 두 모습(넓히는 길 = 분노한 노월)', forms.every((f) => f.ok), forms);
-  // I11 하트로 광원 되살리기 (2026-11-24 다듬기 1차): 광원 0 + 하트 2개 이상 → 하트 −1·HP 40%·토스트, 같은 밤 두 번째 → 끝(central)
+  // I11 중앙 광원이 꺼지면 하트 하나 (2026-11-24 → 2026-12-01 라이언: 루미와 같은 규칙, 한 밤 한 번 제한 없음):
+  //     하트 3 → 꺼짐 → 2(HP 40%·토스트) → 꺼짐 → 1(다시 40%) → 꺼짐 → 0 = 그 밤 끝(central)
   const revive = await (async () => {
     const page = await openPage({ width: 960, height: 540, scale: 1 });
     try {
       await page.navigate(`${BASE}?autoplay=9999&night=4&map=A1&seed=5&idle`);
-      await waitFor(page, `!!${SC}?.sources`, 25000);
-      await sleep(1500);
+      await waitFor(page, `!!${SC}?.sources && ${SC}.clock?.t > 0.5`, 25000);
+      await sleep(300);
       await page.evaluate(`(async () => { const { bus } = await import('/src/core/events.ts'); window.__rv = { revived: [], over: null, toasts: [] };
         bus.on('central:revived', (e) => window.__rv.revived.push(e.hearts)); bus.on('game:over', (e) => (window.__rv.over = e.result.reason));
         new MutationObserver(() => { const t = document.querySelector('.toast')?.textContent?.trim(); if (t && !window.__rv.toasts.includes(t)) window.__rv.toasts.push(t); }).observe(document.body, { subtree: true, childList: true, characterData: true }); })()`);
@@ -469,17 +470,23 @@ if (!skipLong) {
       const first = await page.evaluate(`(() => { const s = ${SC}; const c = s.sources.central.state; return { hp: Math.round(c.hp), out: c.out, hearts: s.vitals.hearts, revived: window.__rv.revived.length, toast: window.__rv.toasts.some((t) => t.includes('하트 하나로 광원을 다시 밝혔어요')) }; })()`);
       await sleep(2800); // 무적 2.5초가 지나고
       await page.evaluate(`${SC}.sources.damage('central', 999, 'bat', false), 1`);
+      await sleep(700);
+      const second = await page.evaluate(`(() => { const s = ${SC}; const c = s.sources.central.state; return { hp: Math.round(c.hp), out: c.out, hearts: s.vitals.hearts, revived: window.__rv.revived.length }; })()`);
+      await sleep(2800);
+      await page.evaluate(`${SC}.sources.damage('central', 999, 'bat', false), 1`);
       // 오늘은 여기까지 연출(OVER_SEC 1.5초) 뒤에 game:over — 넉넉히 기다림
       await waitFor(page, 'window.__rv?.over != null', 6000);
-      const second = await page.evaluate(`({ over: window.__rv.over, revived: window.__rv.revived.length })`);
-      return { h0, first, second, errs: errorsOf(page) };
+      const third = await page.evaluate(`({ over: window.__rv.over, revived: window.__rv.revived.length, hearts: ${SC}.vitals.hearts })`);
+      return { h0, first, second, third, errs: errorsOf(page) };
     } finally {
       page.close();
     }
   })();
   record(
-    'I11 하트로 광원 되살리기(하트 2개 이상 → 한 번, 같은 밤 두 번째 → 끝)',
-    revive.first.hp === 40 && !revive.first.out && revive.first.hearts === revive.h0 - 1 && revive.first.revived === 1 && revive.first.toast && revive.second.over === 'central' && revive.second.revived === 1 && revive.errs.length === 0,
+    'I11 중앙 광원이 꺼지면 하트 하나(3 → 2 → 1 되살림, 한 밤 두 번 · 마지막 하트 → 그 밤 끝 central)',
+    revive.h0 === 3 && revive.first.hp === 40 && !revive.first.out && revive.first.hearts === 2 && revive.first.revived === 1 && revive.first.toast &&
+      revive.second.hp === 40 && !revive.second.out && revive.second.hearts === 1 && revive.second.revived === 2 &&
+      revive.third.over === 'central' && revive.third.revived === 2 && revive.third.hearts === 0 && revive.errs.length === 0,
     revive,
   );
   // I15 적 빛 게이지 · I16 위험 링 (2026-11-24 15:03 기획 세션, 라이언 확정): 게임의 맞히기 처리로 빛을 맞혀 봄
@@ -791,6 +798,46 @@ if (!skipLong) {
     'I23 글꼴(2026-11-30) — 이야기·제목·대사 = 고운바탕 400, 버튼·숫자 = Pretendard, 732×300에서도 글 15px 이상',
     typo.story?.family === 'Gowun Batang' && typo.story.weight === '400' && typo.story.size >= 15 && /Pretendard/.test(typo.button?.family ?? '') && typo.loaded && typo.errs.length === 0,
     typo,
+  );
+  // I24 밤 시작 카드 (2026-12-01 라이언 — 기획 order-onboarding-tips §1): 정식 런 밤 1 = '밤 1' + 고정 팁 F1, 떠 있는 동안 밤 시계 0·판 멈춤,
+  //     1.5초 뒤 저절로 닫히고 시계가 감 · 튜토리얼 = '처음 밤' + 무작위 팁(누르면 바로 닫힘)
+  const card = await (async () => {
+    const page = await openPage({ width: 390, height: 844, scale: 1, phone: true });
+    const st = () => page.evaluate(`JSON.stringify({ open: !document.querySelector('.night-card').hidden && document.querySelector('.night-card').classList.contains('is-in'), title: document.querySelector('.night-card__title').textContent, tip: document.querySelector('.night-card__tip').textContent, held: !!${SC}?.held, t: Math.round((${SC}?.clock?.t ?? -1) * 100) / 100 })`).then(JSON.parse);
+    try {
+      await page.navigate(`${BASE}?screen=home`);
+      await sleep(800);
+      await page.evaluate(`localStorage.setItem('ld.progress.v2', JSON.stringify({ tutorialDone: true })); localStorage.removeItem('ld.run.v1'); 1`);
+      await page.navigate(`${BASE}?screen=home`);
+      await waitFor(page, `document.documentElement.dataset.screen === 'home'`, 20000);
+      await page.evaluate(`(async () => { const { bus } = await import('/src/core/events.ts'); bus.emit('ui:start-run'); return 1; })()`);
+      await waitFor(page, `!!document.querySelector('.night-card.is-in')`, 20000);
+      const during = await st();
+      await sleep(400);
+      const still = await st();
+      await waitFor(page, `document.querySelector('.night-card').hidden && ${SC}.clock.t > 0.3`, 5000);
+      const after = await st();
+      // 튜토리얼: '처음 밤', 누르면 바로 닫힘
+      await page.evaluate(`(async () => { const m = await import('/src/ui/Story.ts'); m.startTutorial(); return 1; })()`);
+      await sleep(600);
+      await page.evaluate(`document.querySelector('.story__skip')?.click(), 1`);
+      await waitFor(page, `!!document.querySelector('.night-card.is-in')`, 20000);
+      const tut = await st();
+      await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: 420 }] });
+      await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await sleep(500);
+      const tapped = await st();
+      return { during, still, after, tut, tapped, errs: errorsOf(page) };
+    } finally {
+      page.close();
+    }
+  })();
+  record(
+    'I24 밤 시작 카드(2026-12-01) — 정식 밤 1 = 「밤 1」+ 고정 팁(등불), 떠 있는 동안 시계 0, 저절로 닫히면 시계가 감 · 튜토리얼 = 「처음 밤」, 누르면 닫힘',
+    card.during.open && card.during.title === '밤 1' && card.during.tip.startsWith('등불을 켜야 중앙 빛이 차요') && card.during.held && card.still.t === 0 &&
+      !card.after.open && !card.after.held && card.after.t > 0 &&
+      card.tut.open && card.tut.title === '처음 밤' && !card.tapped.open && !card.tapped.held && card.errs.length === 0,
+    card,
   );
   record('I 런 점검 중 콘솔 오류', flow.errs.length + parade.errs.length === 0, [...flow.errs, ...parade.errs]);
 }

@@ -1,7 +1,7 @@
 // 위 띠 바로 아래에 1.5초 떠올랐다 사라지는 한 줄.
 // 2026-11-13 컨셉 시연판: 맨 위에 '안내 띠'(.guide)를 더했다 — 튜토리얼 단계 문장(다음 단계가 올 때까지)과
 // 판 시작 때 스테이지 이름·목표 한 줄. 그 밖의 새 사건(새벽 전·친구·자비·들킴·노월·아이템)은 짧은 토스트로.
-import { bus } from '../core/events';
+import { bus, type GameEvents } from '../core/events';
 import { GameData, characterById, stageById } from '../data';
 import { h } from './dom';
 import { BANISH_TOAST } from './runText';
@@ -39,6 +39,11 @@ export class Toast {
   private mercySeen = false;
   /** 넓히는 길 알림 예약 (2026-11-23) */
   private pathTimer: number | undefined = undefined;
+  /** 밤 시작 카드가 닫히면 띄울 판 소개 (2026-12-01) */
+  private pendingIntro: (() => void) | null = null;
+  /** 이 밤에 행렬 안내를 띄웠나 · 튜토리얼인가 */
+  private paradeTold = false;
+  private tutorial = false;
 
   constructor() {
     this.guideStep = h('span', { class: 'guide__step' });
@@ -55,12 +60,40 @@ export class Toast {
     bus.on('player:down', (e) => this.show(`하트 ${e.hearts}개 남았어요`));
     // 2026-11-24 하트로 광원 되살리기 (기획 세션 문구)
     bus.on('central:revived', () => this.show('하트 하나로 광원을 다시 밝혔어요'));
-    bus.on('central:reviveHint', () => this.show('광원이 잠들면 루미의 하트로 한 번 깨울 수 있어요'));
+    bus.on('central:reviveHint', () => this.show('광원이 잠들면 루미의 하트로 깨울 수 있어요'));
 
     bus.on('run:start', (e) => {
       this.hideGuide(true);
       this.clearHint();
       this.mercySeen = false;
+      this.paradeTold = false;
+      this.tutorial = !!(e.night === undefined && stageById(e.stageId)?.tutorial);
+      this.pendingIntro = () => this.intro(e);
+    });
+    // 밤 시작 카드(ui/NightCard.ts)가 닫힌 뒤에 판 소개 — 카드 뒤에 겹쳐 뜨지 않게 (2026-12-01)
+    bus.on('ui:night-card', (c) => {
+      if (c.open || !this.pendingIntro) return;
+      const run = this.pendingIntro;
+      this.pendingIntro = null;
+      run();
+    });
+    // 튜토리얼 아래 막대 설명 (2026-12-01) — 안내 띠를 누르면 건너뜀
+    bus.on('tutorial:hud', (e) => this.showGuide({ text: e.text, skippable: true }));
+    this.guide.addEventListener('click', () => {
+      if (this.guide.classList.contains('is-skippable')) bus.emit('ui:tutorial-hud-skip');
+    });
+    // 어둠의 행렬 첫 등장(밤마다 한 번, 튜토리얼은 5단계가 설명) (2026-12-01 라이언 — 자비로 이끄는 말 없이)
+    bus.on('parade:enter', () => {
+      if (this.paradeTold || this.tutorial) return;
+      this.paradeTold = true;
+      this.show('어둠의 행렬이 지나가요 — 싸울 뜻이 없어요.');
+    });
+    this.listenRest();
+  }
+
+  /** 판 소개 (2026-11-13, 제안): 이 판의 목적을 먼저 — 밤 시작 카드가 닫힌 뒤 (2026-12-01) */
+  private intro(e: GameEvents['run:start']): void {
+    {
       // 런의 밤(2026-11-23)은 stages.json에 없다 — 밤 번호·구간 이름은 run:start가 함께 보낸다
       const night = e.night !== undefined;
       const stage = night ? null : stageById(e.stageId);
@@ -73,7 +106,10 @@ export class Toast {
       if (night || (stage?.stations ?? 0) >= 1) this.hintTimer = window.setTimeout(() => this.show('노란 화살표를 따라 꺼진 등불을 켜요'), STAGE_INTRO_MS + 200);
       // 넓히는 길로 밤이 시작되면 (2026-11-23 두 길)
       if (e.path === 'expand') this.pathTimer = window.setTimeout(() => this.show('어둠이 더 거세져요'), STAGE_INTRO_MS + 2800);
-    });
+    }
+  }
+
+  private listenRest(): void {
     const end = () => {
       // 튜토리얼을 마친 '잘했어요!'는 제 시간(2초)만큼 남긴다
       if (!this.guide.classList.contains('is-done')) this.hideGuide();
@@ -124,9 +160,10 @@ export class Toast {
     bus.on('witch:returned', () => this.show('노월이 마음을 열었어요'));
     // 빛 레벨 ★ (2026-11-23)
     bus.on('growth:change', (e) => e.ups > 0 && this.show(`빛이 자랐어요 ★${e.level}`));
+    // 주우면 무엇인지 (2026-12-01 라이언 — 기획 §5: '이름 — 효과', items.json hint)
     bus.on('item:pickup', (e) => {
-      const name = GameData.items.find((i) => i.id === e.itemId)?.name;
-      if (name) this.show(`${name}${objectParticle(name)} 주웠어요`);
+      const def = GameData.items.find((i) => i.id === e.itemId);
+      if (def) this.show(def.hint ? `${def.name} — ${def.hint}` : `${def.name}${objectParticle(def.name)} 주웠어요`);
     });
   }
 
@@ -137,7 +174,7 @@ export class Toast {
     this.el.append(line);
   }
 
-  private showGuide(o: { text: string; sub?: string; step?: string; done?: boolean; stage?: boolean }): void {
+  private showGuide(o: { text: string; sub?: string; step?: string; done?: boolean; stage?: boolean; skippable?: boolean }): void {
     if (this.guideTimer !== null) window.clearTimeout(this.guideTimer);
     this.guideTimer = null;
     this.guideStep.textContent = o.step ?? '';
@@ -147,6 +184,7 @@ export class Toast {
     this.guideSub.hidden = !o.sub;
     this.guide.classList.toggle('is-done', Boolean(o.done));
     this.guide.classList.toggle('guide--stage', Boolean(o.stage));
+    this.guide.classList.toggle('is-skippable', Boolean(o.skippable));
     this.guide.classList.remove('is-leaving');
     // 문장이 바뀔 때마다 살짝 떠오르게
     this.guide.hidden = false;

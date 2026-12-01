@@ -65,10 +65,9 @@
     "maxHearts": 4,
     "completeLitStations": 1,
     "sourceRevive": {
-      "_note": "2026-11-24 다듬기 1차(라이언 확정): 중앙 광원 HP가 0이 되는 순간 루미의 하트로 되살림 — 하트 −1, 광원 HP hpRatio, 빛기둥이 pushRadius 안의 적을 밀어내고 광원은 invulnSec 무적, 한 밤에 maxPerNight번. 마지막 하트(루미 자신의 하트)는 쓰지 않는다 — 하트가 2개 이상일 때만(1개면 쓰자마자 하트 0 = 끝이라). 튜토리얼·트라이얼은 없음",
+      "_note": "중앙 광원이 꺼지면 하트 하나(2026-12-01 라이언 — 루미가 쓰러질 때와 같은 규칙, 한 밤 한 번·하트 2개 이상 조건 없앰): 하트 −1 → 남으면 광원 HP hpRatio로 되살림 + 빛기둥이 pushRadius 안의 적을 밀어내고 광원은 invulnSec 무적, 마지막 하트였으면 하트 0 = 그 밤 끝. 튜토리얼·트라이얼은 없음(systems/stageOutcome.ts sourceOutResult)",
       "enabled": true,
       "hpRatio": 0.4,
-      "maxPerNight": 1,
       "pushRadius": 240,
       "invulnSec": 2.5
     }

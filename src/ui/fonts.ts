@@ -47,7 +47,8 @@ export function warmTextFont(): void {
       if (!revealed && faces.some((f) => f.weight === '700' && f.status === 'loaded')) root.classList.add('fonts-logo');
     })
     .catch(() => undefined);
-  const text = document.fonts.load(FACE, SPLASH).catch(() => undefined);
+  const tip = document.getElementById('splash-tip')?.textContent ?? '';
+  const text = document.fonts.load(FACE, SPLASH + tip).catch(() => undefined);
   void Promise.all([logo, text]).finally(() => {
     window.clearTimeout(fallback);
     reveal();

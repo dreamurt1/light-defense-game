@@ -13,10 +13,13 @@ export interface TutorialStep {
 
 export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   { text: '왼쪽 스틱으로 걸어 봐요 (PC: WASD)', spawn: null, until: ['walked'] },
-  { text: '오른쪽 스틱을 끌었다 놓거나, 누르고만 있어도 빛이 나가요 (PC: 마우스 끌기 · 스페이스). 박쥐를 돌려보내요', spawn: 'bat', until: ['retreated'] },
-  { text: '노란 화살표를 따라가 꺼진 등불에 빛을 보내 켜요', spawn: null, until: ['lit'] },
+  // 2026-12-01: 11-30 조작(한 번 누름 = 한 발, 길게 눌러도 연속 발사 없음)에 맞게 — 문장은 팁 s6(라이언)과 같게
+  { text: '오른쪽 스틱을 한 번 누르면 가까운 쪽으로 한 발, 끌면 원하는 방향으로 쏴요 (PC: 클릭 · 스페이스). 박쥐를 돌려보내요', spawn: 'bat', until: ['retreated'] },
+  // 2026-12-01 라이언(기획 §4): 왜 켜는지 한 줄
+  { text: '노란 화살표를 따라가 꺼진 등불에 빛을 보내 켜요', sub: '등불을 켜면 중앙 빛이 차고, 곁에선 LP가 회복돼요.', spawn: null, until: ['lit'] },
   { text: '빛을 잃은 친구에게 빛을 보내면 제 모습을 되찾아요', spawn: 'frog', until: ['rescued'] },
-  { text: '졸린 눈의 주민은 공격하지 않아요. 곁을 그냥 지나가 주면 자비 점수!', sub: '비켜 주면 지키는 길, 돌려보내면 넓히는 길이에요', spawn: 'owl', until: ['mercy', 'upset'] },
+  // 2026-12-01 라이언(기획 §4): 자비로 이끄는 말 없이 — 결과는 플레이어가 스스로 알아간다
+  { text: '지나가는 아이들은 싸울 뜻이 없어요. 어떻게 할지는 루미의 선택이에요.', spawn: 'owl', until: ['mercy', 'upset'] },
   { text: '반짝이는 아이템을 주워서 아래 칸을 눌러 써요 (PC: Q)', spawn: 'item', until: ['itemUsed'] },
 ];
 

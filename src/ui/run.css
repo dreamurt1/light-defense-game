@@ -856,3 +856,102 @@
     padding-top: calc(var(--u) * 14);
   }
 }
+
+/* ---------- 밤 시작 카드 (2026-12-01 라이언 — 기획 order-onboarding-tips §1): 판 위 어두운 막 1.5초, '밤 n' + 팁 한 줄. 누르면 닫힘 ---------- */
+.night-card {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: calc(var(--u) * 14);
+  padding: calc(var(--u) * 24) max(calc(var(--u) * 32), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  background: radial-gradient(70% 55% at 50% 50%, rgba(18, 15, 36, 0.7), rgba(8, 6, 20, 0.86));
+  color: var(--paper);
+  text-align: center;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+
+.night-card.is-in {
+  opacity: 1;
+}
+
+.night-card__title {
+  margin: 0;
+  font-family: var(--font-text);
+  font-weight: 400;
+  font-size: max(28px, calc(var(--u) * 34));
+  line-height: 1.2;
+  color: #ffd76e;
+  text-shadow: 0 2px 6px rgba(5, 4, 12, 0.8);
+}
+
+/* 팁: 16px 이상, 줄바꿈은 고르게 */
+.night-card__tip {
+  margin: 0;
+  max-width: min(100%, calc(var(--u) * 470), 34em);
+  font-family: var(--font-text);
+  font-weight: 400;
+  font-size: max(16px, calc(var(--u) * 19));
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--paper) 92%, transparent);
+  text-wrap: balance;
+  word-break: keep-all;
+}
+
+:root[data-layout='landscape'] .night-card__tip {
+  max-width: min(100%, calc(var(--u) * 820), 40em);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .night-card {
+    transition-duration: 0.15s;
+  }
+}
+
+/* 튜토리얼 아래 막대 설명 (2026-12-01): 하트 → HP → LP → 중앙 빛을 0.5초씩 차례로 반짝, 안내 띠를 누르면 건너뜀 */
+.vitals__hearts.is-explain,
+.vitals__hp-row.is-explain,
+.meter.is-explain {
+  animation: hud-explain 0.5s ease-out;
+}
+
+@keyframes hud-explain {
+  40% {
+    transform: scale(1.12);
+    filter: drop-shadow(0 0 calc(var(--u) * 10) color-mix(in srgb, var(--amber) 85%, transparent));
+  }
+}
+
+.guide.is-skippable {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* 등불을 켜면 '+빛'이 닿을 즈음 중앙 막대가 오른다 (2026-12-01) */
+.meter--source.is-gain .meter__track {
+  animation: source-gain 0.6s ease-out;
+}
+
+@keyframes source-gain {
+  35% {
+    box-shadow: 0 0 calc(var(--u) * 14) color-mix(in srgb, var(--amber) 80%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vitals__hearts.is-explain,
+  .vitals__hp-row.is-explain,
+  .meter.is-explain {
+    animation-name: hud-explain-soft;
+  }
+}
+
+@keyframes hud-explain-soft {
+  40% {
+    filter: drop-shadow(0 0 calc(var(--u) * 10) color-mix(in srgb, var(--amber) 85%, transparent));
+  }
+}

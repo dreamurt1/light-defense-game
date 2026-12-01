@@ -135,6 +135,12 @@ export interface GameEvents {
   'ui:assets-ready': undefined;
   /** 판 그림을 다 받기 전에 판을 시작함 — 스플래시를 다시 띄워 기다림 (2026-12-01, ui/Splash.ts) */
   'ui:assets-wait': undefined;
+  /** 밤 시작 카드가 떠 있음 — 떠 있는 동안 판은 멈춤 (2026-12-01, ui/NightCard.ts) */
+  'ui:night-card': { open: boolean };
+  /** 튜토리얼 1단계 끝 — 아래 막대 설명(2.5초, 칸마다 한 번씩 반짝) (2026-12-01, scenes/play/StageRules.ts) */
+  'tutorial:hud': { text: string; sec: number };
+  /** 아래 막대 설명을 눌러 건너뜀 */
+  'ui:tutorial-hud-skip': undefined;
   /** 스플래시 불러오기 막대 (0~1) */
   'ui:load-progress': { value: number };
   'ui:navigate': { to: ScreenId };

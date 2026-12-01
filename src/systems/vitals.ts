@@ -63,6 +63,11 @@ export class Vitals {
     return 'down';
   }
 
+  /** 광원이 꺼져 하트 하나를 씀 (2026-12-01 — 마지막 하트도, 하트 0 = 그 밤 끝) */
+  loseHeart(): void {
+    if (this.hearts > 0) this.hearts -= 1;
+  }
+
   /** 하트 하나를 광원을 되살리는 데 씀 (2026-11-24) — 마지막 하트는 쓰지 않는다 @returns 썼으면 true */
   spendHeart(): boolean {
     if (this.hearts < 2) return false;

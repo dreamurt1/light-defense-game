@@ -24,6 +24,8 @@ import type { Sources } from './Sources';
 const CFG = GameData.game;
 /** 튜토리얼 '걷기'를 마치는 거리 (game.json tutorial.walkGoal, 제안) */
 const WALK_GOAL = CFG.tutorial.walkGoal;
+/** 튜토리얼 아래 막대 설명 (2026-12-01, 칸 넷 × 0.5초 반짝 + 읽을 틈) */
+const HUD_EXPLAIN_SEC = 2.5;
 
 export interface RulesHost {
   field: EnemyField;
@@ -51,6 +53,9 @@ export class StageRules {
   /** 어둠의 행렬 (2026-11-23) */
   readonly parade: Parade;
   private walked = 0;
+  /** 튜토리얼 아래 막대 설명이 남은 시간 (2026-12-01 라이언 — 1단계 끝, 2단계 전) */
+  private hudExplain = 0;
+  private hudExplained = false;
   /** 랜덤 이벤트 (2026-11-18, scenes/play/RunEvents.ts) */
   readonly events: RunEvents;
 
@@ -71,6 +76,10 @@ export class StageRules {
 
   /** 행렬·친구·자비 */
   update(dt: number, progress: number, playerVisible: boolean): void {
+    if (this.hudExplain > 0) {
+      this.hudExplain -= dt;
+      if (this.hudExplain <= 0) this.enterStep();
+    }
     const h = this.host;
     const p = h.keeper();
     this.parade.update(progress * this.stage.durationSec);
@@ -141,9 +150,21 @@ export class StageRules {
     return !!this.tutorial?.done;
   }
 
+  /** 아래 막대 설명을 누르면 바로 다음 단계 */
+  skipHudExplain(): void {
+    if (this.hudExplain > 0) this.hudExplain = 1e-6;
+  }
+
   private enterStep(): void {
     const t = this.tutorial;
     if (!t) return;
+    // 1단계(걷기)를 마치면 2단계 전에 아래 막대 설명 (2026-12-01 라이언 — 기획 order-onboarding-tips §4, 단계를 늘리지 않음)
+    if (t.index === 1 && !this.hudExplained) {
+      this.hudExplained = true;
+      this.hudExplain = HUD_EXPLAIN_SEC;
+      bus.emit('tutorial:hud', { text: GameData.tips.fixed[1].text, sec: HUD_EXPLAIN_SEC });
+      return;
+    }
     const step = t.step;
     bus.emit('tutorial:step', { step: t.index, total: t.total, text: step?.text ?? '잘했어요! 이제 진짜 밤을 지킬 준비가 됐어요', done: !step, sub: step?.sub });
     if (!step) return;

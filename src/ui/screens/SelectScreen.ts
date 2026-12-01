@@ -177,6 +177,8 @@ export class SelectScreen {
     const s = loadSettings();
     saveSettings({ ...s, carryItem: s.carryItem === id ? '' : id });
     this.renderCarry();
+    // 눌러 고르면 무엇인지 (2026-12-01 라이언 — 판 중 주울 때와 같은 '이름 — 효과')
+    if (c.def.hint) this.carryLine.textContent = `${c.def.name} — ${c.def.hint}`;
   }
 
   private renderCarry(): void {

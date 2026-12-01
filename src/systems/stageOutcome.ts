@@ -20,20 +20,25 @@ export interface OutcomeInput {
 }
 
 /**
- * 하트로 광원 되살리기 (2026-11-24 다듬기 1차): 광원이 꺼진 순간 되살릴 수 있는가.
- * 런의 밤(allowed)·켜 둠(enabled)·이번 밤 maxPerNight번 아래·하트 2개 이상(루미가 쓰러져 다시 일어나는 중이어도)
- * (루미 자신의 마지막 하트는 쓰지 않는다 — 1개를 쓰면 하트 0 = 그 자리에서 끝이라 되살리는 뜻이 없다)
+ * 중앙 광원이 꺼지면 하트 하나 (2026-12-01 라이언 — 루미가 쓰러질 때와 같은 규칙, '한 밤 한 번'·'하트 2개 이상' 조건 없앰):
+ * 루미가 쓰러지거나 중앙 빛이 꺼지면 하트를 하나 써요. 하트가 다 닳으면 밤이 끝나요.
+ *  - 런의 밤(allowed)·켜 둠(enabled)이면 하트 −1 → 남은 하트가 있으면 광원을 되살림(revive), 마지막 하트였으면 하트 0 = 그 밤 끝
+ *  - 튜토리얼·트라이얼(allowed false)·꺼 둠이면 하트는 그대로(광원이 꺼진 채 = 예전처럼 끝)
  */
-export function canReviveSource(
-  cfg: { enabled: boolean; maxPerNight: number },
-  s: { allowed: boolean; hearts: number; used: number },
-): boolean {
-  return cfg.enabled && s.allowed && s.used < cfg.maxPerNight && s.hearts >= 2;
+export function sourceOutResult(cfg: { enabled: boolean }, s: { allowed: boolean; hearts: number }): { revive: boolean; hearts: number } {
+  if (!cfg.enabled || !s.allowed || s.hearts <= 0) return { revive: false, hearts: s.hearts };
+  return { revive: s.hearts >= 2, hearts: s.hearts - 1 };
+}
+
+/** 지금 광원이 꺼지면 되살아나는가 (첫 '낮음' 안내를 띄울지) */
+export function canReviveSource(cfg: { enabled: boolean }, s: { allowed: boolean; hearts: number }): boolean {
+  return sourceOutResult(cfg, s).revive;
 }
 
 export function judgeStage(s: OutcomeInput): { outcome: StageOutcome; reason: EndReason } | null {
-  if (s.hearts <= 0) return { outcome: 'over', reason: 'hearts' };
+  // 광원이 꺼져 마지막 하트를 썼으면(하트 0 + 꺼짐) 결과는 '중앙 광원이 잠들었어요' (2026-12-01)
   if (s.centralOut) return { outcome: 'over', reason: 'central' };
+  if (s.hearts <= 0) return { outcome: 'over', reason: 'hearts' };
   if (!s.timeUp) return null;
   const bright = (v: number) => bandOf(v, s.bands) >= BAND_BRIGHT;
   const complete = bright(s.centralLevel) && s.stationsOn.every(Boolean);
