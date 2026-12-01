@@ -53,6 +53,12 @@ export function syncNameToAvatar(avatarId: string): void {
   if (next !== RunState.nickname) setName(next);
 }
 
+/** 집에서 연 QR의 짝을 넣는다: 게스트 동물이면 그 사진, 이름은 그대로 (2026-12-01) */
+export function applyInvite(invite: { name: string; avatarId: string | null }): void {
+  if (invite.avatarId) Progress.setAvatar(invite.avatarId);
+  setName(invite.name);
+}
+
 /** 첫 방문 창이 필요한가 — 필요하면 지금 짝을 먼저 넣어 둔다(창을 닫지 않고 나가도 루미·이름 없는 등불지기가 남지 않게) */
 export function prepareFirstProfile(): boolean {
   const s = { profileSet: Progress.data.profileSet, nickname: RunState.nickname, avatar: Progress.data.avatar };

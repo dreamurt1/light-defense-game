@@ -70,15 +70,15 @@ describe('저장 모양과 보일 그림', () => {
     expect(resolveAvatarId(undefined, none, 'nobody', defs)).toBe('lumi');
   });
 
-  it('지난 밤들 기록에 프로필 사진 id가 남는다', async () => {
+  it('지난 밤들 기록에 프로필 사진이 남는다 (기록 v5 avatar)', async () => {
     const mem = new Map<string, string>();
     const store = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
     const r = new LocalRanking(store, () => new Date(2026, 11, 1, 9));
-    const base = { playerId: 'p', nickname: '등불지기', score: 100, survivedSec: 60, characterId: 'lumi' as const, stageId: 'night', nights: 1, path: 'mixed' as const, dust: 0, maxCombo: 3, seed: 1, clientVersion: 't', outcome: 'over' as const };
-    await r.submit({ ...base, avatarId: 'fox' });
-    await r.submit({ ...base, score: 50 });
+    const base = { name: '등불지기', badges: [], score: 100, night: 1, path: 'mixed' as const, survivedSec: 60, clientVersion: 't' };
+    await r.submit({ ...base, avatar: { kind: 'preset', id: 'fox' } });
+    await r.submit({ ...base, score: 50, avatar: { kind: 'preset', id: 'lumi' } });
     const rows = await r.top('all');
-    expect(rows[0].avatarId).toBe('fox');
-    expect(rows[1].avatarId).toBeUndefined();
+    expect(rows[0].avatar).toEqual({ kind: 'preset', id: 'fox' });
+    expect(rows[1].avatar).toEqual({ kind: 'preset', id: 'lumi' });
   });
 });

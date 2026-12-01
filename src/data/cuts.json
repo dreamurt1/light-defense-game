@@ -33,7 +33,7 @@
     }
   },
   "lines": {
-    "line-parade-first": { "portrait": "owl", "who": "올빼미", "text": "우린 지나가는 거야..", "sub": "비켜 주면 지키는 길, 돌려보내면 넓히는 길", "once": true },
+    "line-parade-first": { "portrait": "owl", "who": "올빼미", "text": "우린 지나가는 거야..", "once": true },
     "line-tori": { "portrait": "tori", "who": "토리", "text": "{keeper}..! 빛이 따뜻해" },
     "line-doto": { "portrait": "doto", "who": "도토", "text": "…도토리는 안 놓쳤어" },
     "line-witch": { "portrait": "witch", "who": "노월", "text": "{enterLine}" },

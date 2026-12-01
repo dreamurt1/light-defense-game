@@ -50,7 +50,7 @@ light_defense_game/
 │  ├─ audio/       AudioEngine  Bgm  Sound  Haptics
 │  ├─ art/         registry(시트 규격)  friendSheet(토리·도토 팩)  lumiSheet·lumiCompose(루미 팩)  cutout(배경 지우기)
 │  │               characters creatures enemies friends objects items effects village …(임시 코드 그림)
-│  ├─ services/    Ranking(인터페이스)  LocalRanking(ld.ranking.v3)
+│  ├─ services/    Ranking(인터페이스)  LocalRanking(ld.ranking.v5 — 기록 v5, systems/records.ts)
 │  └─ dev/         autoplay(?autoplay=…)  preview  assetExport  lumiExtract
 ├─ reference/      ChatGPT 팩·컨셉 원본(Lumi·Tori·Doto 8방향, Home_Art_Pack …)
 ├─ art-src/        게임에 넣을 원본 PNG

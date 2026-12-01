@@ -13,12 +13,13 @@ import { h, svg } from './dom';
 import { lockIcon, refreshIcon } from './icons';
 import { rollFromProfile, setName, syncNameToAvatar } from './profile';
 import { NAME_MAX } from '../systems/profileName';
+import { isShowcase } from './showcase';
 
 let picker: AvatarPicker | null = null;
 
 function unlocks(): AvatarUnlocks {
   const d = Progress.data;
-  return { friends: d.friends, seenCuts: d.seenCuts, demo: d.demo };
+  return { friends: d.friends, seenCuts: d.seenCuts, demo: d.demo, showcase: isShowcase() };
 }
 
 /** 지금 보일 프로필 그림 id (고른 것 → 고른 등불지기 → 루미) */
@@ -110,6 +111,9 @@ export class AvatarPicker {
     });
     bus.on('ui:navigate', () => this.toggle(false));
     bus.on('progress:change', () => {
+      if (!this.el.hidden) this.render();
+    });
+    bus.on('ui:showcase', () => {
       if (!this.el.hidden) this.render();
     });
     picker = this;

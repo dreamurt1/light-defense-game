@@ -1,53 +1,29 @@
-// 랭킹 인터페이스. M1~M4는 LocalRanking(localStorage), M5에서 Firestore RemoteRanking이 같은 모양으로 붙는다.
-import type { CharacterId } from '../data';
-import type { Outcome } from '../core/events';
-import type { RunPath } from '../systems/nightRules';
-
-/** 런의 끝 (2026-11-23 밤 나들이): over = 오늘은 여기까지, home = 아침에 집으로. 옛 기록은 victory·complete도 있음 */
-export type RankOutcome = Outcome | 'home';
+// 랭킹 인터페이스. 지금은 LocalRanking(localStorage), 나중에 온라인 순위가 같은 모양으로 붙는다.
+// 2026-12-01 기록 v5(systems/records.ts — 기획 order-showcase-flow-export-qr §C): 줄 = RecordRow, 이름은 나중 Firestore 문서와 같게.
+import type { RecordRow } from '../systems/records';
 
 export type RankingPeriod = 'day' | 'week' | 'all';
 
-/** 점수 제출 본문 (CLAUDE.md 7절 필드) */
-export interface ScoreSubmission {
-  playerId: string;
-  nickname: string;
-  score: number;
-  survivedSec: number;
-  characterId: CharacterId;
-  /** 2026-11-12 새 기획: 장착물 대신 스테이지 — 2026-11-23부터 런은 'night' */
-  stageId: string;
-  /** 아침을 맞은 밤 수 (2026-11-23) */
-  nights: number;
-  /** 두 길 */
-  path: RunPath;
-  /** 이번 런에 얻은 별가루 */
-  dust: number;
-  maxCombo: number;
-  seed: number;
-  clientVersion: string;
-  outcome: RankOutcome;
-  continued?: boolean;
-  /** 프로필 사진 id (2026-12-01 — 없는 옛 기록은 등불지기 얼굴) */
-  avatarId?: string;
+/** 새로 남길 줄 (recordId·deviceId·ts는 저장소가 붙인다) */
+export type ScoreSubmission = Omit<RecordRow, 'recordId' | 'deviceId' | 'ts'>;
+
+export interface RankingRow extends RecordRow {
+  rank: number;
 }
 
-export interface RankingRow {
+export interface SubmitResult {
+  recordId: string;
+  /** 전체 순위 */
   rank: number;
-  nickname: string;
-  score: number;
-  survivedSec: number;
-  characterId: CharacterId;
-  outcome: RankOutcome;
-  continued: boolean;
-  createdAt: number;
-  nights: number;
-  path: RunPath;
-  avatarId?: string;
+  /** 오늘 순위 · 오늘 줄 수 ('오늘 {n}위 / {m}명') */
+  todayRank: number;
+  todayCount: number;
 }
 
 export interface Ranking {
-  submit(entry: ScoreSubmission): Promise<{ rank: number }>;
+  readonly deviceId: string;
+  submit(entry: ScoreSubmission): Promise<SubmitResult>;
   top(period: RankingPeriod, limit?: number): Promise<RankingRow[]>;
-  me(playerId: string, period: RankingPeriod): Promise<{ rank: number; best: RankingRow } | null>;
+  /** 이 기기의 가장 좋은 줄(이름을 주면 그 이름만) */
+  me(period: RankingPeriod, name?: string): Promise<{ rank: number; best: RankingRow } | null>;
 }

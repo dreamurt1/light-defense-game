@@ -34,6 +34,11 @@ export interface ProgressData {
   avatar?: AvatarRef;
   /** 첫 방문 프로필 창을 마쳤다 (2026-12-01 — ui/FirstProfileSheet.ts) */
   profileSet?: boolean;
+  /** 내 기록 (2026-12-01 — 1130-1703 §A.3 프로필 기록): 나들이 수 · 지킨 밤 · 노월을 진정시킨 런 · 완전 승리 밤 */
+  runs?: number;
+  nightsKept?: number;
+  calms?: number;
+  completeWins?: number;
 }
 
 export const EMPTY_PROGRESS: ProgressData = { tutorialDone: false, friends: [], demo: false, bestNight: 0, bestScore: 0, dust: 0, discovered: [], cosmetics: [], seenCuts: [] };
@@ -108,6 +113,11 @@ export const Progress = {
     data = { ...data, bestNight: Math.max(data.bestNight, nights), bestScore: Math.max(data.bestScore, score) };
     save();
     return true;
+  },
+  /** 런의 끝: 내 기록 수를 더한다 (테스트 판은 여기 오지 않음) */
+  countRun(r: { nights: number; calmed: boolean; completes: number }): void {
+    data = { ...data, runs: (data.runs ?? 0) + 1, nightsKept: (data.nightsKept ?? 0) + r.nights, calms: (data.calms ?? 0) + (r.calmed ? 1 : 0), completeWins: (data.completeWins ?? 0) + r.completes };
+    save();
   },
   addDust(n: number): void {
     if (n <= 0) return;

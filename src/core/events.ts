@@ -145,6 +145,12 @@ export interface GameEvents {
   'ui:profile-change': undefined;
   /** 첫 방문 프로필 창을 닫음 (2026-12-01, ui/FirstProfileSheet.ts) */
   'ui:first-profile-done': undefined;
+  /** 쇼케이스 모드가 켜지거나 꺼짐 (2026-12-01, ui/showcase.ts) */
+  'ui:showcase': { on: boolean };
+  /** 새 손님 — 홈 3분 입력 없음·'새 손님이에요' (2026-12-01) */
+  'ui:guest-swap': undefined;
+  /** 지난 밤들 기록이 바뀜 (남김·불러오기·지우기) */
+  'records:change': undefined;
   /** 스플래시 불러오기 막대 (0~1) */
   'ui:load-progress': { value: number };
   'ui:navigate': { to: ScreenId };

@@ -22,6 +22,7 @@ import { closeStory, requestStoryHome, storyIsOpen } from './Story';
 import { closeTestSheet } from './TestSheet';
 import { closeAvatarPicker } from './AvatarPicker';
 import { closeFirstProfile } from './FirstProfileSheet';
+import { closeRecordPrompt } from './RecordPrompt';
 
 /** 기록 한 칸 = 메뉴 화면 하나. 'exit' = 바탕(여기서 뒤로가면 사이트를 나감) */
 type Step = Exclude<ScreenId, 'play' | 'morning'> | 'exit';
@@ -102,7 +103,7 @@ export function installHistoryNav(router: Router, root: HTMLElement): () => void
     applying = false;
   };
   const closeOverlay = (): boolean => {
-    if (closeStory() || closeTestSheet() || closeAvatarPicker() || closeFirstProfile() || closeHighlightCut() || closeAlbumViewer()) return true;
+    if (closeStory() || closeTestSheet() || closeAvatarPicker() || closeFirstProfile() || closeRecordPrompt() || closeHighlightCut() || closeAlbumViewer()) return true;
     if (!settingsOpen) return false;
     bus.emit('ui:close-settings');
     return true;

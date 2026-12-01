@@ -1,6 +1,7 @@
 // 캔버스 위 DOM UI 레이어를 조립한다: 메뉴 화면들 + 플레이 HUD(두 스틱 포함) + 시트(일시정지·결과·설정).
 import type Phaser from 'phaser';
-import { LocalRanking } from '../services/LocalRanking';
+import { recordStore } from './showcase';
+import { RecordPrompt } from './RecordPrompt';
 import { installHistoryNav } from './HistoryNav';
 import { installEdgeSwipe } from './EdgeSwipe';
 import { MorningSheet } from './MorningSheet';
@@ -25,7 +26,9 @@ import { SelectScreen } from './screens/SelectScreen';
 import { ShopScreen } from './screens/ShopScreen';
 
 export function mountUi(root: HTMLElement, game: Phaser.Game): Router {
-  const ranking = new LocalRanking(localStorage);
+  // 지난 밤들 기록 v5 — 모든 화면이 같은 저장소(ui/showcase.ts)
+  const ranking = recordStore();
+  const recordPrompt = new RecordPrompt();
   const settings = new SettingsSheet();
   const home = new HomeScreen();
   const select = new SelectScreen();
@@ -50,7 +53,9 @@ export function mountUi(root: HTMLElement, game: Phaser.Game): Router {
     new PortraitLine().el,
     new NightCard().el,
     new PauseSheet().el,
-    new ResultSheet(ranking).el,
+    new ResultSheet(ranking, recordPrompt).el,
+    // 쇼케이스 런 끝 '순위판에 올릴까요?' (2026-12-01) — 결과 위
+    recordPrompt.el,
     new HighlightCut().el,
     settings.el,
     new TestSheet().el,

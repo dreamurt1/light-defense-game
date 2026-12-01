@@ -873,6 +873,59 @@ if (!skipLong) {
       !firstVisit.closed.open && !firstVisit.again.open && firstVisit.again.chip === firstVisit.first.name && firstVisit.errs.length === 0,
     firstVisit,
   );
+  // I26 쇼케이스 운영 흐름 (2026-12-01 10:50 라이언 — 기획 order-showcase-flow-export-qr): ?showcase=1 → 켜지고 주소에서 지움 · 홈 '{이름}로 계속해요' + '새 손님이에요'
+  //     → 런 끝 '순위판에 올릴까요?' → 올리기 = 줄 + '오늘 1위 / 1명' + QR · 설정 운영자 칸 → ?showcase=0 → 보통 홈 · 운영자 칸 숨음 · 보통 런 끝은 묻지 않고 조용히 남김
+  const showcase = await (async () => {
+    const page = await openPage({ width: 390, height: 844, scale: 1, phone: true });
+    const shownSel = (sel) => page.evaluate(`(() => { const e = document.querySelector('${sel}'); return !!e && !e.closest('[hidden]') && e.getBoundingClientRect().width > 0; })()`);
+    const rows = () => page.evaluate(`JSON.parse(localStorage.getItem('ld.ranking.v5') || '[]').length`);
+    const toEnd = async () => {
+      await page.navigate(`${BASE}?autoplay=9999&night=2&seed=7&idle&preview=dawn`);
+      await waitFor(page, `document.documentElement.dataset.screen === 'morning'`, 40000);
+      await sleep(700);
+      await page.evaluate(`document.querySelector('.morning__home').click(), 1`);
+      await sleep(900);
+    };
+    const r = {};
+    try {
+      await page.navigate(BASE);
+      await sleep(300);
+      await page.evaluate(`localStorage.clear(); localStorage.setItem('ld.progress.v2', JSON.stringify({ tutorialDone: true, profileSet: true, avatar: { kind: 'preset', id: 'fox' } })); localStorage.setItem('ld.settings.v1', JSON.stringify({ nickname: '소풍가는 여우' })); 1`);
+      await page.navigate(`${BASE}?showcase=1`);
+      await waitFor(page, `document.documentElement.dataset.screen === 'home' && !document.getElementById('splash')`, 20000);
+      await sleep(500);
+      r.on = { search: await page.evaluate('location.search'), start: await text(page, '.home__start'), guest: await shownSel('.home__guest') };
+      await toEnd();
+      r.prompt = await shownSel('.sheet--record-prompt');
+      await page.evaluate(`[...document.querySelectorAll('.record-prompt__actions button')].find((b) => b.textContent.includes('올리기')).click(), 1`);
+      await sleep(500);
+      r.rankLine = await text(page, '.result__rank-line');
+      r.qr = await shownSel('.result__qr');
+      r.rows = await rows();
+      await page.evaluate(`document.querySelector('.result__rank-btn').click(), 1`);
+      await sleep(800);
+      r.rankTab = await text(page, '.rank-records .tab.is-on');
+      r.operator = await page.evaluate(`(async () => { const { bus } = await import('/src/core/events.ts'); bus.emit('ui:open-settings'); await new Promise((res) => setTimeout(res, 300)); const e = document.querySelector('.operator'); return !!e && !e.hidden; })()`);
+      await page.navigate(`${BASE}?showcase=0`);
+      await waitFor(page, `document.documentElement.dataset.screen === 'home' && !document.getElementById('splash')`, 20000);
+      await sleep(500);
+      r.off = { start: await text(page, '.home__start'), guest: await shownSel('.home__guest'), operator: await page.evaluate(`!document.querySelector('.operator').hidden`) };
+      const before = await rows();
+      await toEnd();
+      r.normal = { prompt: await shownSel('.sheet--record-prompt'), added: (await rows()) - before, qr: await shownSel('.result__qr') };
+      r.errs = errorsOf(page).slice(0, 3);
+    } finally {
+      page.close();
+    }
+    return r;
+  })();
+  record(
+    'I26 쇼케이스 운영 흐름(2026-12-01) — ?showcase=1 켬(주소에서 지움) · 홈 두 버튼 · 런 끝 순위판에 올릴까요? → 오늘 1위 / 1명 + QR · 운영자 칸 · ?showcase=0 → 보통 홈 · 보통 런 끝은 조용히 남김',
+    showcase.on.search === '' && showcase.on.start === '소풍가는 여우로 계속해요' && showcase.on.guest && showcase.prompt && showcase.rankLine === '오늘 1위 / 1명' && showcase.qr && showcase.rows === 1 &&
+      showcase.rankTab === '오늘' && showcase.operator && showcase.off.start === '밤 나들이 시작' && !showcase.off.guest && !showcase.off.operator &&
+      !showcase.normal.prompt && showcase.normal.added === 1 && !showcase.normal.qr && showcase.errs.length === 0,
+    showcase,
+  );
   record('I 런 점검 중 콘솔 오류', flow.errs.length + parade.errs.length === 0, [...flow.errs, ...parade.errs]);
 }
 

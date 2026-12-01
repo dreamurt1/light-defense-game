@@ -7,6 +7,7 @@
 import type { CharacterId } from '../data';
 import type { EndReason, StageOutcome } from './stageOutcome';
 import { pathOf, type RunInfo, type RunPath } from './nightRules';
+import { runBadges, type RecordBadge } from './records';
 
 export interface RunStats {
   rescued: number;
@@ -44,6 +45,9 @@ export interface RunData {
   witchSeen: boolean;
   lastMapId: string | null;
   stats: RunStats;
+  /** 노월을 진정시킴 · 완전 승리 수 (2026-12-01 기록 배지 — 옛 저장엔 없음) */
+  calmed?: boolean;
+  completes?: number;
 }
 
 /** 한 밤의 결과에서 런에 쌓을 것 */
@@ -66,6 +70,8 @@ export interface NightOutcome {
   friends?: CharacterId[];
   /** 이 밤에 노월이 왔는가 */
   witch?: boolean;
+  /** 이 밤에 노월을 진정시켰는가 (2026-12-01 기록 배지) */
+  calmed?: boolean;
   mapId?: string | null;
 }
 
@@ -129,6 +135,8 @@ export function recordNight(run: RunData, o: NightOutcome): RunData {
     level: o.level ?? run.level,
     friendNights,
     witchSeen: run.witchSeen || !!o.witch,
+    calmed: !!run.calmed || !!o.calmed,
+    completes: (run.completes ?? 0) + (o.outcome === 'complete' ? 1 : 0),
     lastMapId: o.mapId !== undefined ? o.mapId : run.lastMapId,
     stats: {
       rescued: s.rescued + o.rescued,
@@ -176,6 +184,11 @@ export interface RunSummary {
   characterId: CharacterId;
   seed: number;
   level: number;
+  /** 기록 배지 (2026-12-01 — systems/records.ts runBadges) */
+  badges: RecordBadge[];
+  /** 노월을 진정시킴 · 완전 승리 수 (프로필 기록) */
+  calmed: boolean;
+  completes: number;
 }
 
 /** over = 진 밤까지 쌓은 런, home = 아침에 집으로 (run.night은 이미 다음 밤) */
@@ -196,6 +209,9 @@ export function summarize(run: RunData, outcome: 'over' | 'home', reason: EndRea
     characterId: run.characterId,
     seed: run.seed,
     level: run.level,
+    badges: runBadges(run),
+    calmed: !!run.calmed,
+    completes: run.completes ?? 0,
   };
 }
 
@@ -220,6 +236,8 @@ export function parseRun(raw: string | null): RunData | null {
       night: Math.floor(r.night),
       friendNights,
       witchSeen: !!r.witchSeen,
+      calmed: !!r.calmed,
+      completes: isNum(r.completes) ? Math.floor(r.completes) : 0,
       lastMapId: typeof r.lastMapId === 'string' ? r.lastMapId : null,
     };
   } catch {

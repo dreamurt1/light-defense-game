@@ -106,7 +106,9 @@ describe('초상 배너 — 시간·줄 세우기·트리거 5개', () => {
 
   it('배너 5개 = 첫 행렬(처음 한 번) · 토리 · 도토 · 노월 · 작은 화해, 초상은 모두 있는 시트 얼굴 칸', () => {
     expect(Object.keys(C.lines).sort()).toEqual(['line-doto', 'line-gift', 'line-parade-first', 'line-tori', 'line-witch']);
-    expect(C.lines['line-parade-first']).toMatchObject({ portrait: 'owl', text: '우린 지나가는 거야..', sub: '비켜 주면 지키는 길, 돌려보내면 넓히는 길', once: true });
+    expect(C.lines['line-parade-first']).toMatchObject({ portrait: 'owl', text: '우린 지나가는 거야..', once: true });
+    // 둘째 줄은 없앰 (2026-12-01 11:00 라이언 — 자비로 이끄는 말 없음)
+    expect(C.lines['line-parade-first'].sub).toBeUndefined();
     expect(C.lines['line-gift'].text).toBe('…고마워');
     for (const l of Object.values(C.lines)) expect(C.portraits[l.portrait]).toBeDefined();
     for (const k of ['witch', 'witch-angry', 'moth', 'firefly']) expect(C.portraits[k]).toBeDefined();

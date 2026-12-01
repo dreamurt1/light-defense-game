@@ -17,6 +17,8 @@ import { h } from './dom';
 import { openStory } from './Story';
 import { isTouchDevice, lockOrientation, refreshLayout } from './layout';
 import { toggleFullscreen } from './fullscreen';
+import { OperatorPanel } from './OperatorPanel';
+import { OPERATOR_HOLD_MS } from '../systems/showcase';
 
 type Toggle = 'bgm' | 'sfx' | 'vibration';
 
@@ -58,6 +60,8 @@ export class SettingsSheet {
   private readonly helpLine = h('span', {}, '왼쪽으로 걷고, 오른쪽으로 겨눠요');
   private readonly nickname: HTMLInputElement;
   private readonly panel: HTMLElement;
+  /** 운영자 칸 (2026-12-01 — 쇼케이스가 켜져 있거나 버전 글자를 2초 누르면) */
+  private readonly operator = new OperatorPanel();
 
   constructor() {
     RunState.nickname = this.data.nickname;
@@ -194,7 +198,9 @@ export class SettingsSheet {
           ...screenRows,
         ),
       ),
+      this.operator.el,
       h('div', { class: 'sheet__actions sheet__actions--single' }, close),
+      this.versionText(),
     );
     this.el = h('section', { class: 'sheet sheet--settings', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'settings-title' }, this.panel);
     this.el.hidden = true;
@@ -238,6 +244,26 @@ export class SettingsSheet {
     this.nickname.value = this.data.nickname;
   }
 
+  /** 버전 글자: 2초 누르고 있으면(터치·마우스) 운영자 칸 (기획 order-showcase-flow-export-qr §A — 보통 사용자에게는 그냥 버전) */
+  private versionText(): HTMLElement {
+    const el = h('p', { class: 'settings__version' }, 'v' + __APP_VERSION__);
+    let timer: number | null = null;
+    const stop = () => {
+      if (timer !== null) window.clearTimeout(timer);
+      timer = null;
+    };
+    el.addEventListener('pointerdown', () => {
+      stop();
+      timer = window.setTimeout(() => {
+        timer = null;
+        this.operator.reveal();
+      }, OPERATOR_HOLD_MS);
+    });
+    for (const t of ['pointerup', 'pointerleave', 'pointercancel'] as const) el.addEventListener(t, stop);
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    return el;
+  }
+
   private disarmReset(): void {
     if (this.resetTimer !== null) window.clearTimeout(this.resetTimer);
     this.resetTimer = null;
@@ -249,7 +275,10 @@ export class SettingsSheet {
     const was = !this.el.hidden;
     this.el.hidden = !open;
     if (was !== open) bus.emit('ui:settings', { open });
-    if (!open) this.disarmReset();
+    if (!open) {
+      this.disarmReset();
+      this.operator.onClose();
+    }
     if (open) {
       this.render();
       this.panel.focus({ preventScroll: true });

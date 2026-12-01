@@ -10,10 +10,17 @@
 // 메뉴 동작은 그대로: 처음 하는 유저의 '게임하기' = 이야기 → 튜토리얼(2026-11-13), 튜토리얼 버튼은 언제든 다시, 테스트 = 고르기 창.
 // 2026-11-23 밤 나들이 v3: '게임하기' → '밤 나들이 시작', 저장된 런이 있으면 그 위에 '이어서 하기 (밤 n)'(그 밤을 처음부터),
 // 프로필에 최고 기록 '밤 n · 점수', 아래 칩 '별가루 ✦n'·'발견한 지역 n/6'(값이 있을 때만).
+// 2026-12-01 10:50 라이언(기획 order-showcase-flow-export-qr §B·E): 쇼케이스 모드 = 주요 버튼 '{이름}로 계속해요' + 작은 '새 손님이에요'(짝을 새로 뽑고 시작),
+//   칩 '오늘 1위: {이름} · {점수}', 홈에서 3분 동안 입력이 없으면 다음 손님(새 짝 + 이어서 하기 저장 지움). 보통 모드 = 새 소식 띠(ui/NewsBand.ts).
 import { bus } from '../../core/events';
 import { Progress } from '../../core/Progress';
 import { RunState } from '../../core/RunState';
 import { continueRun, savedRun } from '../../core/runFlow';
+import { clearRun } from '../../core/runSave';
+import { IDLE_SWAP_MS, withRo } from '../../systems/showcase';
+import { isShowcase, recordStore } from '../showcase';
+import { rollProfile } from '../profile';
+import { NewsBand } from '../NewsBand';
 import { GameData } from '../../data';
 import { startTutorial } from '../Story';
 import { openTestSheet } from '../TestSheet';
@@ -44,17 +51,29 @@ export class HomeScreen {
   private readonly chips = h('div', { class: 'home__chips' });
   private readonly continueBtn: HTMLButtonElement;
   private readonly continueLabel = h('span', {});
+  private readonly startLabel = h('span', {}, '밤 나들이 시작');
+  private readonly guestBtn: HTMLButtonElement;
+  private readonly news = new NewsBand();
+  /** 마지막 입력 시각 (쇼케이스 3분 손님 바꾸기) */
+  private lastInput = Date.now();
 
   constructor() {
     const settings = h('button', { class: 'icon-button home__settings', type: 'button', 'aria-label': '설정' }, svg(gearIcon));
     settings.addEventListener('click', () => bus.emit('ui:open-settings'));
 
-    const start = h('button', { class: 'pill pill--primary home__start', type: 'button' }, svg(playIcon), '밤 나들이 시작');
+    const start = h('button', { class: 'pill pill--primary home__start', type: 'button' }, svg(playIcon), this.startLabel);
     this.continueBtn = h('button', { class: 'pill pill--secondary home__continue', type: 'button' }, svg(playIcon), this.continueLabel) as HTMLButtonElement;
     this.continueBtn.addEventListener('click', () => continueRun());
-    start.addEventListener('click', () => {
+    const go = (): void => {
       if (Progress.tutorialDone) bus.emit('ui:navigate', { to: 'select' });
       else startTutorial();
+    };
+    start.addEventListener('click', go);
+    // 쇼케이스: 새 손님 = 짝을 새로 뽑고 바로 시작
+    this.guestBtn = h('button', { class: 'pill pill--ghost home__guest', type: 'button' }, '새 손님이에요') as HTMLButtonElement;
+    this.guestBtn.addEventListener('click', () => {
+      this.nextGuest();
+      go();
     });
 
     // 프로필 사진 (2026-12-01 라이언): 고른 그림 → 없으면 고른 등불지기 얼굴. 칸을 누르면 고르기 창
@@ -66,6 +85,7 @@ export class HomeScreen {
     });
     bus.on('ui:profile-change', () => {
       this.name.textContent = RunState.nickname;
+      if (isShowcase()) this.startLabel.textContent = `${withRo(RunState.nickname)} 계속해요`;
       this.renderAvatar();
     });
     this.el = screenShell(
@@ -97,7 +117,9 @@ export class HomeScreen {
         ),
         this.continueBtn,
         start,
+        this.guestBtn,
       ),
+      this.news.el,
       (() => {
         const profile = h('button', { class: 'profile', type: 'button', 'aria-label': '프로필 사진 고르기' }, this.avatar, h('span', { class: 'profile__text' }, this.name, this.best));
         profile.addEventListener('click', () => openAvatarPicker());
@@ -108,11 +130,34 @@ export class HomeScreen {
     // 빈 바탕(버튼·창 밖)을 누르면 전체 화면 켜고 끄기 (2026-11-30 라이언)
     installHomeFullscreenToggle(this.el);
     this.renderRecord();
+    bus.on('ui:showcase', () => this.show());
+    bus.on('records:change', () => this.renderRecord());
+    // 쇼케이스: 홈에서 3분 동안 아무 입력이 없으면 다음 손님 (기획 §B.4)
+    for (const t of ['pointerdown', 'keydown', 'wheel'] as const) addEventListener(t, () => (this.lastInput = Date.now()), { capture: true, passive: true });
+    window.setInterval(() => {
+      if (!isShowcase() || document.documentElement.dataset.screen !== 'home' || Date.now() - this.lastInput < IDLE_SWAP_MS) return;
+      this.lastInput = Date.now();
+      this.nextGuest();
+    }, 5000);
+  }
+
+  /** 다음 손님: 이름·사진 짝을 새로 + 이어서 하기 저장을 지움 */
+  private nextGuest(): void {
+    rollProfile();
+    clearRun();
+    bus.emit('ui:guest-swap');
+    this.show();
   }
 
   /** 화면에 들어올 때마다 닉네임·프로필 사진(고른 등불지기)·저장된 런·기록을 새로 읽는다 */
   show(): void {
+    this.lastInput = Date.now();
     this.name.textContent = RunState.nickname;
+    const showcase = isShowcase();
+    this.startLabel.textContent = showcase ? `${withRo(RunState.nickname)} 계속해요` : '밤 나들이 시작';
+    this.guestBtn.hidden = !showcase;
+    this.el.classList.toggle('is-showcase', showcase);
+    this.news.show();
     this.renderAvatar();
     const saved = Progress.tutorialDone ? savedRun() : null;
     this.continueBtn.hidden = !saved;
@@ -133,8 +178,13 @@ export class HomeScreen {
     this.best.textContent = `최고 기록 밤 ${d.bestNight} · ${formatScore(d.bestScore)}점`;
     const maps = GameData.nights.bands.reduce((n, b) => n + b.maps.length, 0);
     const chips: HTMLElement[] = [];
-    if (d.dust > 0) chips.push(h('span', { class: 'home-chip home-chip--dust' }, '별가루 ', v3Icon('stardust'), String(d.dust)));
-    if (d.discovered.length > 0) chips.push(h('span', { class: 'home-chip' }, `발견한 지역 ${d.discovered.length}/${Math.max(6, maps)}`));
+    // 쇼케이스는 손님이 바뀌며 함께 쓰는 기기라 별가루·발견한 지역 칩은 숨기고 '오늘 1위'만 (낮은 가로에서 둥근 버튼과 겹치지 않게)
+    const shared = isShowcase();
+    if (d.dust > 0 && !shared) chips.push(h('span', { class: 'home-chip home-chip--dust' }, '별가루 ', v3Icon('stardust'), String(d.dust)));
+    if (d.discovered.length > 0 && !shared) chips.push(h('span', { class: 'home-chip' }, `발견한 지역 ${d.discovered.length}/${Math.max(6, maps)}`));
+    // 쇼케이스: 오늘 1위 (오늘 기록이 없으면 숨김)
+    const top = isShowcase() ? recordStore().todayTop() : null;
+    if (top) chips.unshift(h('span', { class: 'home-chip home-chip--top' }, `오늘 1위: ${top.name} · ${formatScore(top.score)}`));
     this.chips.replaceChildren(...chips);
     this.chips.hidden = chips.length === 0;
   }

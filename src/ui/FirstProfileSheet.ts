@@ -3,6 +3,7 @@
 //  - 사진을 누르면 프로필 사진 고르기, 이름을 누르면 바로 고치기(10자). 뒤로가기·가장자리 당기기 = '좋아요'(지금 짝 그대로).
 //  - 닫히면 Progress.profileSet — 다시 뜨지 않는다. 이야기·튜토리얼 순서는 그대로(이 창을 닫은 뒤 '밤 나들이 시작').
 //  - 쇼케이스 '새 방문자'(1130-1703 §A.5)가 생기면 이 창을 다시 연다(openFirstProfile).
+//  - 집에서 연 QR 주소(?name=…&avatar=…, 2026-12-01 기획 order-showcase-flow-export-qr §D)면 그 이름·게스트 동물을 넣고 한 번 더 연다(좋아요로 정함).
 import { bus } from '../core/events';
 import { Progress } from '../core/Progress';
 import { RunState } from '../core/RunState';
@@ -10,7 +11,8 @@ import { NAME_MAX } from '../systems/profileName';
 import { avatarSrc, currentAvatarId, openAvatarPicker } from './AvatarPicker';
 import { h, svg } from './dom';
 import { refreshIcon } from './icons';
-import { prepareFirstProfile, rollProfile, setName } from './profile';
+import { applyInvite, prepareFirstProfile, rollProfile, setName } from './profile';
+import { takeInvite } from './showcase';
 import { whenSplashGone } from './Splash';
 
 let sheet: FirstProfileSheet | null = null;
@@ -68,7 +70,9 @@ export class FirstProfileSheet {
     sheet = this;
     // 처음 온 사람이면 지금 짝을 넣어 두고, 로딩 화면이 걷힌 뒤 홈 위에 연다
     const quick = import.meta.env.DEV && /[?&](autoplay|screen)=/.test(location.search);
-    this.pending = !quick && prepareFirstProfile();
+    const invite = quick ? null : takeInvite();
+    if (invite) applyInvite(invite);
+    this.pending = !quick && (prepareFirstProfile() || !!invite);
     if (this.pending) {
       whenSplashGone(() => {
         if (document.documentElement.dataset.screen === 'home') this.open();

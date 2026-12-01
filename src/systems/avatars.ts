@@ -25,7 +25,7 @@ export interface AvatarUnlocks {
   friends: readonly string[];
   seenCuts: readonly string[];
   demo?: boolean;
-  /** 쇼케이스 모드(1130-1703, 아직 없음) — 모두 열림 */
+  /** 쇼케이스 모드(2026-12-01 — ui/showcase.ts) — 모두 열림 */
   showcase?: boolean;
 }
 

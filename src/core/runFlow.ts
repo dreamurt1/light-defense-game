@@ -31,6 +31,7 @@ export function outcomeOf(r: RunResult): NightOutcome {
     level: r.level,
     friends: r.friends,
     witch: r.witch,
+    calmed: r.bossCalmed,
     mapId: r.mapId,
   };
 }
@@ -77,6 +78,7 @@ export function nextNight(): void {
 function finish(summary: RunSummary): void {
   clearRun();
   const best = Progress.recordRun(summary.nights, summary.score);
+  Progress.countRun(summary);
   bus.emit('run:end', { summary, best });
 }
 

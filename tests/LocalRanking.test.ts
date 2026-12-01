@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LocalRanking, MAX_ROWS, periodStart } from '../src/services/LocalRanking';
 import type { ScoreSubmission } from '../src/services/Ranking';
+import { CAP_SHOWCASE } from '../src/systems/records';
 
 function memoryStorage() {
   const data = new Map<string, string>();
@@ -10,79 +11,128 @@ function memoryStorage() {
   };
 }
 
-function entry(score: number, survivedSec = 60, playerId = 'p1', nights = 1): ScoreSubmission {
+function entry(score: number, survivedSec = 60, name = '달빛 여우', night = 1, badges: ScoreSubmission['badges'] = []): ScoreSubmission {
   return {
-    playerId,
-    nickname: '이름 없는 등불지기',
+    name,
+    avatar: { kind: 'preset', id: 'fox' },
+    badges,
     score,
-    survivedSec,
-    characterId: 'lumi',
-    stageId: 'night',
-    nights,
+    night,
     path: 'mixed',
+    survivedSec,
+    clientVersion: 'test',
+    characterId: 'lumi',
+    outcome: 'over',
     dust: 0,
     maxCombo: 10,
     seed: 1,
-    clientVersion: 'test',
-    outcome: 'over',
   };
 }
 
-describe('LocalRanking v3 (2026-11-23 밤 나들이)', () => {
-  it('점수가 같으면 아침을 맞은 밤 수가 많은 쪽이 위, 그다음 버틴 시간', async () => {
+describe('LocalRanking v5 (2026-12-01 기록 v5)', () => {
+  it('점수 → 밤 → 배지 수 → 버틴 시간 → 먼저 남긴 순', async () => {
     let clock = 1_000;
     const r = new LocalRanking(memoryStorage(), () => new Date(clock++));
     await r.submit(entry(500, 300, 'a', 2));
     await r.submit(entry(500, 100, 'b', 3));
     await r.submit(entry(500, 400, 'c', 2));
-    expect((await r.top('all')).map((x) => x.nights)).toEqual([3, 2, 2]);
-    expect((await r.top('all')).map((x) => x.survivedSec)).toEqual([100, 400, 300]);
+    await r.submit(entry(500, 50, 'd', 2, ['tori', 'nowol']));
+    expect((await r.top('all')).map((x) => x.name)).toEqual(['b', 'd', 'c', 'a']);
   });
 
-  it('v3가 없으면 v2 기록을 한 번 옮긴다 — 한 판 = 한 밤(승리 1, 오늘은 여기까지 0), 길 중립', async () => {
+  it('줄마다 recordId·deviceId·ts·clientVersion — deviceId는 기기마다 한 번 만들어 둠', async () => {
     const store = memoryStorage();
-    const old = [
-      { ...entry(800, 100, 'a'), stageId: 'stage-2', outcome: 'victory', createdAt: 5 },
-      { ...entry(300, 40, 'b'), stageId: 'stage-1', outcome: 'over', createdAt: 6 },
-    ].map(({ nights: _n, path: _p, dust: _d, ...rest }) => rest);
-    store.setItem('ld.ranking.v2', JSON.stringify(old));
+    const r = new LocalRanking(store, () => new Date(5_000));
+    const s = await r.submit(entry(100));
+    const [row] = await r.top('all');
+    expect(row.recordId).toBe(s.recordId);
+    expect(row.deviceId).toBe(store.getItem('ld.device.v1'));
+    expect(row.ts).toBe(5_000);
+    expect(row.clientVersion).toBe('test');
+    expect(new LocalRanking(store).deviceId).toBe(row.deviceId);
+  });
+
+  it('오늘 순위 · 오늘 줄 수 (오늘 = 이 기기 자정부터)', async () => {
+    let now = new Date(2026, 11, 6, 22, 0).getTime();
+    const r = new LocalRanking(memoryStorage(), () => new Date(now));
+    await r.submit(entry(900)); // 어제
+    now = new Date(2026, 11, 7, 10, 0).getTime();
+    await r.submit(entry(300));
+    const s = await r.submit(entry(500));
+    expect([s.todayRank, s.todayCount, s.rank]).toEqual([1, 2, 2]);
+    expect((await r.top('day')).map((x) => x.score)).toEqual([500, 300]);
+    expect(r.todayTop()?.score).toBe(500);
+  });
+
+  it('v5가 없으면 v3 기록을 한 번 옮긴다 — 이름 = 그때 닉네임, 배지 없음, 사진 = 고른 그림(없으면 등불지기)', async () => {
+    const store = memoryStorage();
+    const v3 = [
+      { playerId: 'p', nickname: '이름 없는 등불지기', score: 800, survivedSec: 100, characterId: 'tori', stageId: 'night', nights: 2, path: 'keep', dust: 3, maxCombo: 5, seed: 1, clientVersion: '0.1.0', outcome: 'home', createdAt: 5 },
+      { playerId: 'p', nickname: '보송보송 기린', score: 300, survivedSec: 40, characterId: 'lumi', stageId: 'night', nights: 0, path: 'mixed', dust: 0, maxCombo: 2, seed: 2, clientVersion: '0.1.0', outcome: 'over', createdAt: 6, avatarId: 'giraffe' },
+    ];
+    store.setItem('ld.ranking.v3', JSON.stringify(v3));
     const r = new LocalRanking(store, () => new Date(10));
     const rows = await r.top('all');
-    expect(rows.map((x) => [x.score, x.nights, x.path])).toEqual([[800, 1, 'mixed'], [300, 0, 'mixed']]);
-    expect(store.getItem('ld.ranking.v3')).not.toBeNull();
-    // 옮긴 뒤 v2를 고쳐도 다시 옮기지 않는다
-    store.setItem('ld.ranking.v2', '[]');
+    expect(rows.map((x) => [x.name, x.score, x.night, x.path, x.avatar, x.badges, x.ts])).toEqual([
+      ['이름 없는 등불지기', 800, 2, 'keep', { kind: 'preset', id: 'tori' }, [], 5],
+      ['보송보송 기린', 300, 0, 'mixed', { kind: 'preset', id: 'giraffe' }, [], 6],
+    ]);
+    expect(rows.every((x) => x.deviceId === r.deviceId && x.recordId)).toBe(true);
+    expect(store.getItem('ld.ranking.v5')).not.toBeNull();
+    // 옮긴 뒤 v3를 고쳐도 다시 옮기지 않는다
+    store.setItem('ld.ranking.v3', '[]');
     expect((await r.top('all')).length).toBe(2);
   });
-});
 
-describe('LocalRanking', () => {
-  it('ranks by score, then survived time, then earlier entry', async () => {
-    let clock = 1_000;
-    const r = new LocalRanking(memoryStorage(), () => new Date(clock++));
-    await r.submit(entry(500, 60, 'a'));
-    await r.submit(entry(900, 30, 'b'));
-    await r.submit(entry(500, 90, 'c'));
-    await r.submit(entry(500, 90, 'd'));
-    const rows = await r.top('all');
-    expect(rows.map((x) => x.score)).toEqual([900, 500, 500, 500]);
-    expect(rows.map((x) => x.survivedSec)).toEqual([30, 90, 90, 60]);
-    expect((await r.me('d', 'all'))?.rank).toBe(3);
+  it('v3도 없으면 v2 → 한 판 = 한 밤(승리 1, 오늘은 여기까지 0) → v5', async () => {
+    const store = memoryStorage();
+    store.setItem('ld.ranking.v2', JSON.stringify([
+      { playerId: 'a', nickname: 'x', score: 800, survivedSec: 100, characterId: 'lumi', stageId: 'stage-2', outcome: 'victory', createdAt: 5, maxCombo: 1, seed: 1, clientVersion: 't' },
+      { playerId: 'b', nickname: 'y', score: 300, survivedSec: 40, characterId: 'lumi', stageId: 'stage-1', outcome: 'over', createdAt: 6, maxCombo: 1, seed: 1, clientVersion: 't' },
+    ]));
+    const rows = await new LocalRanking(store, () => new Date(10)).top('all');
+    expect(rows.map((x) => [x.score, x.night, x.path])).toEqual([[800, 1, 'mixed'], [300, 0, 'mixed']]);
   });
 
-  it('returns the rank of the new entry', async () => {
-    let clock = 1_000;
-    const r = new LocalRanking(memoryStorage(), () => new Date(clock++));
-    await r.submit(entry(100));
-    expect((await r.submit(entry(300))).rank).toBe(1);
-    expect((await r.submit(entry(200))).rank).toBe(2);
-  });
-
-  it('keeps at most 100 rows', async () => {
+  it('보통 100줄 · 쇼케이스 500줄', async () => {
     let clock = 1_000;
     const r = new LocalRanking(memoryStorage(), () => new Date(clock++));
     for (let i = 0; i < MAX_ROWS + 5; i++) await r.submit(entry(i));
     expect((await r.top('all')).length).toBe(MAX_ROWS);
+    let cap = CAP_SHOWCASE;
+    const s = new LocalRanking(memoryStorage(), () => new Date(clock++), () => cap);
+    for (let i = 0; i < 120; i++) await s.submit(entry(i));
+    expect((await s.top('all')).length).toBe(120);
+    cap = 100;
+    await s.submit(entry(1000));
+    expect((await s.top('all')).length).toBe(100);
+  });
+
+  it('불러오기는 recordId로 합치고(같은 줄은 건너뜀), 오늘·모든 기록 지우기', async () => {
+    let now = new Date(2026, 11, 6, 12).getTime();
+    const a = new LocalRanking(memoryStorage(), () => new Date(now));
+    await a.submit(entry(100, 60, '어제'));
+    now = new Date(2026, 11, 7, 12).getTime();
+    await a.submit(entry(200, 60, '오늘'));
+    const b = new LocalRanking(memoryStorage(), () => new Date(now));
+    await b.submit(entry(300, 60, '다른 기기'));
+    expect(b.importRows(a.all())).toBe(2);
+    expect(b.importRows(a.all())).toBe(0);
+    expect((await b.top('all')).map((x) => x.name)).toEqual(['다른 기기', '오늘', '어제']);
+    b.clear('day');
+    expect((await b.top('all')).map((x) => x.name)).toEqual(['어제']);
+    b.clear('all');
+    expect(await b.top('all')).toEqual([]);
+  });
+
+  it('me: 이 기기의 가장 좋은 줄 (이름을 주면 그 이름만)', async () => {
+    let clock = 1_000;
+    const r = new LocalRanking(memoryStorage(), () => new Date(clock++));
+    await r.submit(entry(500, 60, '손님 1'));
+    await r.submit(entry(900, 60, '손님 2'));
+    expect((await r.me('all'))?.best.name).toBe('손님 2');
+    expect((await r.me('all', '손님 1'))?.rank).toBe(2);
+    expect(await r.me('all', '없는 손님')).toBeNull();
   });
 
   it('starts the week on Monday 00:00', () => {
@@ -94,8 +144,10 @@ describe('LocalRanking', () => {
 
   it('survives a broken storage value', async () => {
     const storage = memoryStorage();
-    storage.setItem('ld.ranking.v1', '{not json');
+    storage.setItem('ld.ranking.v5', '{not json');
     const r = new LocalRanking(storage);
+    expect(await r.top('all')).toEqual([]);
+    storage.setItem('ld.ranking.v5', JSON.stringify([{ nope: 1 }, null]));
     expect(await r.top('all')).toEqual([]);
   });
 });

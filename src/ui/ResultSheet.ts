@@ -4,6 +4,8 @@
 // 2026-11-23 밤 나들이 v3: 정식 런은 밤의 결과가 아니라 '런의 끝'(run:end)을 보여 준다 — 패배 = 오늘은 여기까지, 아침에 집으로 = 오늘 밤들은 여기까지(새벽빛).
 //   길 제목 + 요약 6칸(점수·밤·최대 콤보·구출·켠 등불·별가루) + 최고 기록 갱신, 버튼 = 다시 나가기 / 홈으로 / 지난 밤들에 남기기.
 // 튜토리얼·테스트(트라이얼·밤 n 체험)는 그 판의 결과(game:*). 튜토리얼 = `밤 나들이 시작` + `홈으로`, 테스트는 `다시 한 번`·다음 밤 체험.
+// 2026-12-01 10:50 라이언(기획 order-showcase-flow-export-qr §B): 보통 모드 = 런의 끝을 지난 밤들에 조용히 남김(버튼 자리에 '지난 밤들에 남겼어요 · n위'),
+//   쇼케이스 모드 = 결과보다 먼저 '순위판에 올릴까요?'(ui/RecordPrompt.ts) → 올리기면 '오늘 {n}위 / {m}명' + 순위판 보기, 결과에 '집에서도 해 보세요' QR.
 import { bus, type RunResult } from '../core/events';
 import { NIGHT_STAGE, RunState } from '../core/RunState';
 import { seedLabel } from '../core/rng';
@@ -13,8 +15,11 @@ import type { RunSummary } from '../systems/nightRun';
 import { PATH_TITLE, pathLine } from './runText';
 import { pathIconName, withIcon } from './v3Icons';
 import type { Ranking } from '../services/Ranking';
-import { localPlayerId } from '../services/LocalRanking';
 import { currentAvatarId } from './AvatarPicker';
+import type { RecordPrompt } from './RecordPrompt';
+import { qrBlock } from './qr';
+import { guestIds, isShowcase } from './showcase';
+import { invitePayload } from '../systems/showcase';
 import { formatScore, formatTime, h, prefersReducedMotion, svg } from './dom';
 import { homeIcon, playIcon, podiumIcon } from './icons';
 
@@ -82,6 +87,11 @@ export class ResultSheet {
   private readonly dust = h('span');
   private readonly path = h('p', { class: 'result__path' });
   private readonly best = h('p', { class: 'result__best' });
+  /** 쇼케이스: '오늘 {n}위 / {m}명' + 순위판 보기 + QR */
+  private readonly rankLine = h('p', { class: 'result__rank-line' });
+  private readonly rankBtn: HTMLButtonElement;
+  private readonly qr = qrBlock('result__qr');
+  private readonly showcaseBox: HTMLElement;
   private readonly runRows: HTMLElement[];
   private readonly nightRows: HTMLElement[];
   private readonly scoreLabel = h('dt', {}, '오늘 점수');
@@ -101,7 +111,10 @@ export class ResultSheet {
   private friends: CharacterId[] = [];
   private countFrame = 0;
 
-  constructor(private readonly ranking: Ranking) {
+  constructor(
+    private readonly ranking: Ranking,
+    private readonly prompt: RecordPrompt,
+  ) {
     this.title = h('h2', { class: 'sheet__title', id: 'result-title' });
     this.subtitle = h('p', { class: 'sheet__subtitle' });
     this.friendLine = h('p', { class: 'result__friend' });
@@ -124,6 +137,10 @@ export class ResultSheet {
     this.saveLabel = h('span', {}, '지난 밤들에 남기기');
     this.save = h('button', { class: 'pill pill--ghost result__save', type: 'button' }, svg(podiumIcon), this.saveLabel);
     this.save.addEventListener('click', () => void this.submit());
+    this.rankBtn = h('button', { class: 'pill pill--secondary result__rank-btn', type: 'button' }, svg(podiumIcon), '순위판 보기') as HTMLButtonElement;
+    this.rankBtn.addEventListener('click', () => bus.emit('ui:navigate', { to: 'ranking' }));
+    this.showcaseBox = h('div', { class: 'result__showcase' }, h('div', { class: 'result__rank' }, this.rankLine, this.rankBtn), this.qr.el);
+    this.showcaseBox.hidden = true;
 
     this.mercyRow = statRow('자비', this.mercy);
     const nightsRow = statRow('밤', this.nights);
@@ -150,16 +167,9 @@ export class ResultSheet {
     this.panel = h(
       'div',
       { class: 'sheet__panel', tabindex: -1 },
-      this.title,
-      this.subtitle,
-      this.homeLine,
-      this.path,
-      this.best,
-      this.friendLine,
-      this.testNote,
-      this.statList,
-      h('div', { class: 'sheet__actions' }, this.next, this.again, village, this.save),
-      this.seed,
+      // 머리(제목·줄들·쇼케이스 순위·QR) / 몸(통계·버튼) — 보통은 한 줄로 이어지고(display: contents), 쇼케이스 가로는 두 칸 (2026-12-01)
+      h('div', { class: 'result__head' }, this.title, this.subtitle, this.homeLine, this.path, this.best, this.showcaseBox, this.friendLine, this.testNote),
+      h('div', { class: 'result__body' }, this.statList, h('div', { class: 'sheet__actions' }, this.next, this.again, village, this.save), this.seed),
     );
     this.el = h('section', { class: 'sheet sheet--result', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'result-title' }, this.panel);
     this.el.hidden = true;
@@ -226,6 +236,8 @@ export class ResultSheet {
     this.again.classList.toggle('pill--secondary', !this.next.hidden);
     this.save.hidden = tutorial || RunState.test;
     this.save.disabled = false;
+    this.showcaseBox.hidden = true;
+    this.el.classList.remove('is-showcase');
     this.saveLabel.textContent = '지난 밤들에 남기기';
     this.el.dataset.next = this.next.hidden ? 'no' : tutorial ? 'tutorial' : 'yes';
 
@@ -269,10 +281,35 @@ export class ResultSheet {
     this.againLabel.textContent = '다시 나가기';
     this.again.classList.add('pill--primary');
     this.again.classList.remove('pill--secondary');
+    this.el.dataset.next = 'no';
+    // 쇼케이스: 결과보다 먼저 '순위판에 올릴까요?' (기획 order-showcase-flow-export-qr §B.3)
+    if (isShowcase()) {
+      this.save.hidden = true;
+      this.showcaseBox.hidden = true;
+      this.prompt.open((c) => {
+        if (this.summary !== s) return;
+        this.showRun(s);
+        if (c === 'upload') void this.submit();
+      });
+      return;
+    }
+    // 보통: 조용히 남기고 버튼 자리에 '지난 밤들에 남겼어요 · n위'
     this.save.hidden = false;
     this.save.disabled = false;
     this.saveLabel.textContent = '지난 밤들에 남기기';
-    this.el.dataset.next = 'no';
+    this.showcaseBox.hidden = true;
+    this.showRun(s);
+    void this.submit();
+  }
+
+  private showRun(s: RunSummary): void {
+    this.el.classList.toggle('is-showcase', isShowcase());
+    if (isShowcase()) {
+      this.showcaseBox.hidden = false;
+      this.rankLine.hidden = true;
+      this.rankBtn.hidden = true;
+      this.qr.set(invitePayload(RunState.nickname, currentAvatarId(), guestIds()));
+    }
     this.el.hidden = false;
     this.countUp(s.score);
     this.panel.focus({ preventScroll: true });
@@ -310,28 +347,31 @@ export class ResultSheet {
     this.countFrame = requestAnimationFrame(step);
   }
 
-  /** 런의 끝만 지난 밤들에 남긴다 (튜토리얼·테스트는 버튼이 없음) */
+  /** 런의 끝만 지난 밤들에 남긴다 (튜토리얼·테스트는 남기지 않음) — 기록 v5(systems/records.ts) */
   private async submit(): Promise<void> {
     const s = this.summary;
     if (!s || this.save.disabled) return;
     this.save.disabled = true;
-    const { rank } = await this.ranking.submit({
-      playerId: localPlayerId(localStorage),
-      nickname: RunState.nickname,
+    const r = await this.ranking.submit({
+      name: RunState.nickname,
+      avatar: { kind: 'preset', id: currentAvatarId() },
+      badges: s.badges,
       score: s.score,
-      survivedSec: s.stats.survivedSec,
-      characterId: s.characterId,
-      stageId: NIGHT_STAGE,
-      nights: s.nights,
+      night: s.nights,
       path: s.path,
+      survivedSec: s.stats.survivedSec,
+      clientVersion: __APP_VERSION__,
+      characterId: s.characterId,
+      outcome: s.outcome,
       dust: s.dust,
       maxCombo: s.stats.maxCombo,
       seed: s.seed,
-      clientVersion: __APP_VERSION__,
-      outcome: s.outcome,
-      continued: false,
-      avatarId: currentAvatarId(),
     });
-    this.saveLabel.textContent = `지난 밤들에 남겼어요 · ${rank}위`;
+    bus.emit('records:change');
+    if (this.summary !== s) return;
+    this.saveLabel.textContent = `지난 밤들에 남겼어요 · ${r.rank}위`;
+    this.rankLine.textContent = `오늘 ${r.todayRank}위 / ${r.todayCount}명`;
+    this.rankLine.hidden = false;
+    this.rankBtn.hidden = false;
   }
 }

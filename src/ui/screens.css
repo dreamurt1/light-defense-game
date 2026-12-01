@@ -2847,3 +2847,401 @@ button.profile:focus-visible {
 .avatar-sheet__dice {
   flex: none;
 }
+
+/* ---------- 쇼케이스 운영 흐름 (2026-12-01 10:50 라이언 — 기획 order-showcase-flow-export-qr): 홈 두 버튼 · 오늘 1위 칩 · 순위판에 올릴까요? · QR · 운영자 칸 · 새 소식 띠 ---------- */
+
+/* 새 손님이에요: 주요 버튼보다 작게 — 세로는 주요 버튼 바로 아래, 가로는 오른쪽 위 설정 옆 */
+.home__guest {
+  min-height: max(44px, calc(var(--u) * 48));
+  padding: 0 calc(var(--u) * 18);
+  font-size: max(14px, calc(var(--u) * 16));
+  background: color-mix(in srgb, #14152e 70%, transparent);
+}
+
+:root:not([data-layout='landscape']) .home__guest {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--anchor) * 100cqh + (0.735 - var(--anchor)) * var(--scene-h) + max(48px, calc(var(--u) * 60)) + var(--u) * 12);
+  transform: translateX(-50%);
+}
+
+/* 가로: 오른쪽 위 설정 버튼 왼쪽 (그림 속 실루엣·등불을 가리지 않게) */
+:root[data-layout='landscape'] .home__guest {
+  position: absolute;
+  top: calc(max(calc(var(--u) * 18), env(safe-area-inset-top, 0px)) + (max(44px, calc(var(--u) * 52)) - max(44px, calc(var(--u) * 48))) / 2);
+  right: calc(var(--u) * 22 + max(44px, calc(var(--u) * 52)) + var(--u) * 12);
+}
+
+.home-chip--top {
+  border-color: color-mix(in srgb, var(--amber) 55%, transparent);
+  color: var(--amber);
+}
+
+/* 새 소식: 제목 아래 작은 띠 + ✕ (보통 모드만) — 세로는 제목 장식선 바로 밑 오른쪽(왼쪽 둥근 버튼 목록 글자와 겹치지 않게), 두 줄까지 */
+.news-band {
+  position: absolute;
+  right: max(calc(var(--u) * 16), calc(50cqw - var(--scene-w) / 2 + var(--u) * 16));
+  top: calc(var(--anchor) * 100cqh + (0.3 - var(--anchor)) * var(--scene-h));
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  max-width: min(calc(100% - var(--u) * 210), calc(var(--u) * 330));
+  padding: calc(var(--u) * 4) calc(var(--u) * 4) calc(var(--u) * 4) calc(var(--u) * 14);
+  border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, #14152e 90%, transparent);
+  color: var(--paper);
+  font-size: max(13px, calc(var(--u) * 15));
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.news-band[hidden] {
+  display: none;
+}
+
+:root[data-layout='landscape'] .news-band {
+  right: auto;
+  left: 50%;
+  top: calc(var(--anchor) * 100cqh + (0.46 - var(--anchor)) * var(--scene-h));
+  transform: translateX(-50%);
+  max-width: min(calc(100% - var(--u) * 32), calc(var(--u) * 460));
+}
+
+.news-band__text {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  word-break: keep-all;
+}
+
+.news-band__text.has-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.news-band__close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--paper-soft);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* 설정 맨 아래 버전 글자 (2초 누르면 운영자 칸) */
+.settings__version {
+  margin: calc(var(--u) * 10) 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ash);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+
+.operator {
+  margin-top: calc(var(--u) * 14);
+  padding: calc(var(--u) * 12) calc(var(--u) * 14);
+  border: 1px dashed color-mix(in srgb, var(--amber) 50%, transparent);
+  border-radius: calc(var(--u) * 16);
+}
+
+.operator[hidden] {
+  display: none;
+}
+
+.operator__title {
+  margin: 0 0 calc(var(--u) * 6);
+  font-size: max(14px, calc(var(--u) * 16));
+  color: var(--amber);
+}
+
+.operator__tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.operator__tools[hidden] {
+  display: none;
+}
+
+.operator__tools .pill {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: max(14px, calc(var(--u) * 15));
+  white-space: normal;
+  word-break: keep-all;
+  line-height: 1.2;
+}
+
+.operator__status {
+  min-height: 1.4em;
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: max(13px, calc(var(--u) * 14));
+  color: var(--mint);
+}
+
+/* 순위판에 올릴까요? — 결과 위 가운데 판 */
+.sheet--record-prompt {
+  z-index: 5;
+  justify-content: center;
+  padding: calc(var(--u) * 20);
+  background: rgba(8, 6, 20, 0.6);
+}
+
+.sheet--record-prompt .sheet__panel {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 10);
+  width: min(100%, calc(var(--u) * 440));
+  margin: 0 auto;
+  padding: calc(var(--u) * 26) calc(var(--u) * 28) calc(var(--u) * 22);
+  border-bottom: 1px solid color-mix(in srgb, var(--paper) 16%, transparent);
+  border-radius: calc(var(--u) * 28);
+  text-align: center;
+  animation: sheet-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.record-prompt__face {
+  width: max(88px, calc(var(--u) * 104));
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--dusk);
+  object-fit: cover;
+  box-shadow:
+    0 0 0 3px var(--amber),
+    0 0 calc(var(--u) * 18) color-mix(in srgb, var(--amber) 45%, transparent);
+}
+
+.record-prompt__name {
+  margin: 0;
+  font-size: max(18px, calc(var(--u) * 24));
+  font-weight: 800;
+}
+
+.record-prompt__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: calc(var(--u) * 10);
+  width: 100%;
+  margin-top: calc(var(--u) * 6);
+}
+
+.record-prompt__actions .pill--primary {
+  grid-column: 1 / -1;
+}
+
+/* 결과: 오늘 {n}위 / {m}명 + 순위판 보기 | QR */
+.result__showcase {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 16);
+  margin: calc(var(--u) * 12) 0 0;
+}
+
+.result__showcase[hidden] {
+  display: none;
+}
+
+.result__rank {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 8);
+}
+
+.result__rank-line {
+  margin: 0;
+  font-size: max(18px, calc(var(--u) * 22));
+  font-weight: 800;
+  color: var(--amber);
+}
+
+.result__rank-btn {
+  min-height: 44px;
+  font-size: max(14px, calc(var(--u) * 16));
+}
+
+.qr {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 0;
+}
+
+.qr[hidden] {
+  display: none;
+}
+
+.qr__art {
+  display: block;
+  width: max(84px, calc(var(--u) * 104));
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.qr__art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.qr__caption {
+  font-size: max(12px, calc(var(--u) * 13));
+  font-weight: 700;
+  color: var(--paper-soft);
+  white-space: nowrap;
+}
+
+/* 지난 밤들: QR은 목록 아래 오른쪽 */
+.rank-qr {
+  align-self: flex-end;
+  margin-top: calc(var(--u) * 8);
+}
+
+:root[data-layout='landscape'] .result__showcase .qr__art {
+  width: max(72px, calc(var(--u) * 88));
+}
+
+/* 지난 밤들 줄: 1·2·3위 사진 둘레 금·은·동, 지금 손님 줄 = 호박빛 테두리, 배지 */
+.rank-row--r1 .rank-row__avatar {
+  box-shadow: 0 0 0 2.5px #ffd36a;
+}
+
+.rank-row--r2 .rank-row__avatar {
+  box-shadow: 0 0 0 2.5px #cfd6e6;
+}
+
+.rank-row--r3 .rank-row__avatar {
+  box-shadow: 0 0 0 2.5px #d99a63;
+}
+
+.rank-row--mine {
+  border: calc(var(--u) * 1.5) solid var(--amber);
+}
+
+.rank-row__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rank-row__badges {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+}
+
+.rank-badge {
+  display: inline-grid;
+  place-items: center;
+  width: max(16px, calc(var(--u) * 20));
+  height: max(16px, calc(var(--u) * 20));
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--dusk);
+}
+
+.rank-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rank-badge--complete {
+  background: transparent;
+  color: var(--dawn);
+}
+
+.rank-badge--complete svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* 결과 머리·몸: 보통은 이어진 한 줄(아무 일도 안 함), 쇼케이스 가로 = 두 칸(왼쪽 제목·순위·QR / 오른쪽 통계·버튼) — 높이 540u 안에 버튼까지 보이게 */
+.result__head,
+.result__body {
+  display: contents;
+}
+
+:root[data-layout='landscape'] .sheet--result.is-showcase .sheet__panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  column-gap: calc(var(--u) * 28);
+  width: min(100%, calc(var(--u) * 980));
+}
+
+:root[data-layout='landscape'] .sheet--result.is-showcase .result__head,
+:root[data-layout='landscape'] .sheet--result.is-showcase .result__body {
+  display: block;
+  min-width: 0;
+}
+
+:root[data-layout='landscape'] .sheet--result.is-showcase .result__stats {
+  margin-top: 0;
+}
+
+/* 순위판에 올릴까요? 가로: 사진 왼쪽, 제목·이름·버튼 오른쪽 */
+:root[data-layout='landscape'] .sheet--record-prompt .sheet__panel {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'face title'
+    'face name'
+    'face actions';
+  column-gap: calc(var(--u) * 28);
+  width: min(100%, calc(var(--u) * 640));
+  max-height: 100%;
+  overflow-y: auto;
+  padding: calc(var(--u) * 22) calc(var(--u) * 28);
+}
+
+:root[data-layout='landscape'] .record-prompt__title {
+  grid-area: title;
+}
+
+:root[data-layout='landscape'] .record-prompt__face {
+  grid-area: face;
+  align-self: center;
+  width: max(88px, calc(var(--u) * 150));
+}
+
+:root[data-layout='landscape'] .record-prompt__name {
+  grid-area: name;
+}
+
+:root[data-layout='landscape'] .record-prompt__actions {
+  grid-area: actions;
+}
+
+/* 지난 밤들 가로 + 쇼케이스: QR은 오른쪽 여백 아래 구석(목록을 그만큼 좁혀 겹치지 않게) */
+:root[data-layout='landscape'][data-showcase] .screen--ranking .rank-records {
+  max-width: min(calc(var(--u) * 760), calc(100% - var(--u) * 270));
+}
+
+:root[data-layout='landscape'] .rank-qr {
+  position: absolute;
+  right: max(calc(var(--u) * 22), env(safe-area-inset-right, 0px));
+  bottom: max(calc(var(--u) * 22), env(safe-area-inset-bottom, 0px));
+  margin: 0;
+}
+
+:root[data-layout='landscape'] .rank-qr .qr__art {
+  width: max(84px, calc(var(--u) * 100));
+}

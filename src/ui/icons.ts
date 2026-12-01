@@ -178,3 +178,10 @@ export const prepIcons: Record<string, string> = {
   <path d="M12 7.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3Z"/>
 </svg>`,
 };
+
+/** 해 — 지난 밤들 배지 '완전 승리' (2026-12-01) */
+export const sunIcon = `
+<svg class="icon icon--sun" viewBox="0 0 24 24" aria-hidden="true">
+  <circle cx="12" cy="12" r="4.6" fill="currentColor"/>
+  <path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+</svg>`;

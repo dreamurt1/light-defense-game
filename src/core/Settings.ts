@@ -32,6 +32,8 @@ export interface SettingsData {
   trail: string;
   /** 휴대폰: 페이지를 연 뒤 첫 탭에서 전체 화면으로 (기본 켬, 2026-11-20 — ui/fullscreen.ts) */
   phoneFullscreen: boolean;
+  /** 쇼케이스 모드 (2026-12-01 라이언 — 숨은 스위치: ?showcase=1·0, 설정 버전 글자 2초 누르기 → 운영자 칸, ui/showcase.ts) */
+  showcase: boolean;
 }
 
 const DEFAULTS: SettingsData = {
@@ -49,6 +51,7 @@ const DEFAULTS: SettingsData = {
   lightShape: 'star',
   trail: 'none',
   phoneFullscreen: true,
+  showcase: false,
 };
 
 type Listener = (data: Readonly<SettingsData>) => void;
