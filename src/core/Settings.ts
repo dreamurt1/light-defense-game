@@ -54,6 +54,9 @@ const DEFAULTS: SettingsData = {
   showcase: false,
 };
 
+/** 저장이 실패한 뒤의 마지막 값 — 저장이 막힌 브라우저에서도 이번 방문 동안은 바꾼 설정이 유지되게 (2026-12-01 점검: 쇼케이스가 저절로 꺼지던 것) */
+let memory: SettingsData | null = null;
+
 type Listener = (data: Readonly<SettingsData>) => void;
 const listeners = new Set<Listener>();
 
@@ -63,9 +66,11 @@ export function onSettingsChange(fn: Listener): () => void {
   return () => listeners.delete(fn);
 }
 
-export function loadSettings(storage: Pick<Storage, 'getItem'> = localStorage): SettingsData {
+/** 저장소가 막힌 브라우저(사이트 데이터 차단 — localStorage에 손대기만 해도 예외)에서도 기본값으로 (2026-12-01 점검) */
+export function loadSettings(storage?: Pick<Storage, 'getItem'>): SettingsData {
+  if (!storage && memory) return { ...memory };
   try {
-    const raw = storage.getItem(KEY);
+    const raw = (storage ?? localStorage).getItem(KEY);
     const parsed = raw ? (JSON.parse(raw) as Partial<SettingsData>) : {};
     return {
       ...DEFAULTS,
@@ -80,11 +85,13 @@ export function loadSettings(storage: Pick<Storage, 'getItem'> = localStorage): 
   }
 }
 
-export function saveSettings(data: SettingsData, storage: Pick<Storage, 'setItem'> = localStorage): void {
+export function saveSettings(data: SettingsData, storage?: Pick<Storage, 'setItem'>): void {
   try {
-    storage.setItem(KEY, JSON.stringify(data));
+    (storage ?? localStorage).setItem(KEY, JSON.stringify(data));
+    if (!storage) memory = null;
   } catch {
     // 저장이 막힌 브라우저에서는 이번 방문 동안만 유지
+    if (!storage) memory = { ...data };
   }
   const snapshot = { ...data };
   for (const fn of [...listeners]) fn(snapshot);

@@ -41,6 +41,8 @@ export class Toast {
   private pathTimer: number | undefined = undefined;
   /** 밤 시작 카드가 닫히면 띄울 판 소개 (2026-12-01) */
   private pendingIntro: (() => void) | null = null;
+  private paused = false;
+  private cardOpen = false;
   /** 이 밤에 행렬 안내를 띄웠나 · 튜토리얼인가 */
   private paradeTold = false;
   private tutorial = false;
@@ -67,12 +69,24 @@ export class Toast {
       this.clearHint();
       this.mercySeen = false;
       this.paradeTold = false;
+      this.paused = false;
       this.tutorial = !!(e.night === undefined && stageById(e.stageId)?.tutorial);
       this.pendingIntro = () => this.intro(e);
     });
     // 밤 시작 카드(ui/NightCard.ts)가 닫힌 뒤에 판 소개 — 카드 뒤에 겹쳐 뜨지 않게 (2026-12-01)
+    bus.on('run:pause', (p) => {
+      this.paused = p.paused;
+      // 카드가 멈춤 때문에 닫혔으면 미뤄 둔 소개를 계속할 때 (2026-12-01 점검 — '잠시 쉬어요' 뒤에서 뜨고 사라지던 것)
+      if (!p.paused && this.pendingIntro && !this.cardOpen) {
+        const run = this.pendingIntro;
+        this.pendingIntro = null;
+        run();
+      }
+    });
+    bus.on('ui:navigate', () => (this.pendingIntro = null));
     bus.on('ui:night-card', (c) => {
-      if (c.open || !this.pendingIntro) return;
+      this.cardOpen = c.open;
+      if (c.open || !this.pendingIntro || this.paused) return;
       const run = this.pendingIntro;
       this.pendingIntro = null;
       run();

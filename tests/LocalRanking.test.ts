@@ -103,9 +103,22 @@ describe('LocalRanking v5 (2026-12-01 기록 v5)', () => {
     const s = new LocalRanking(memoryStorage(), () => new Date(clock++), () => cap);
     for (let i = 0; i < 120; i++) await s.submit(entry(i));
     expect((await s.top('all')).length).toBe(120);
+    // 쇼케이스를 꺼 한도가 100으로 줄어도 있던 줄은 지우지 않는다 (2026-12-01 점검 — 500줄 중 400줄이 지워지던 것)
     cap = 100;
     await s.submit(entry(1000));
-    expect((await s.top('all')).length).toBe(100);
+    expect((await s.top('all')).length).toBe(120); // 120줄 그대로(새 줄은 남기고 맨 아래 하나만 뺌)
+  });
+
+  it('꽉 찼을 때 새 줄은 늘 남기고, 대신 맨 아래 다른 줄 하나를 뺀다 · 순위는 남은 줄로', async () => {
+    let clock = 1_000;
+    const r = new LocalRanking(memoryStorage(), () => new Date(clock++));
+    for (let i = 1; i <= MAX_ROWS; i++) await r.submit(entry(i * 10));
+    const s = await r.submit(entry(1, 60, '꼴찌'));
+    const rows = await r.top('all');
+    expect(rows.length).toBe(MAX_ROWS);
+    expect(rows.at(-1)?.name).toBe('꼴찌');
+    expect(s.rank).toBe(MAX_ROWS);
+    expect(rows.some((x) => x.score === 10)).toBe(false);
   });
 
   it('불러오기는 recordId로 합치고(같은 줄은 건너뜀), 오늘·모든 기록 지우기', async () => {

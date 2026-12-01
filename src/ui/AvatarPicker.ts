@@ -119,7 +119,6 @@ export class AvatarPicker {
     });
     const clearPhoto = h('button', { class: 'avatar-sheet__photo-clear', type: 'button' }, '지우기');
     clearPhoto.addEventListener('click', () => {
-      this.keptPhoto = undefined;
       Progress.clearPhoto();
       this.render();
     });
@@ -167,11 +166,9 @@ export class AvatarPicker {
     syncNameToAvatar(def.id);
   }
 
-  /** 지금 쓰거나 지난번에 올린 내 사진 (다른 그림을 골라도 이 창이 열려 있는 동안은 남겨 둠) */
-  private keptPhoto: string | undefined;
-
+  /** 지금 쓰거나 지난번에 올린 내 사진 (다른 그림을 골라도 진행 저장에 남겨 둠 — 지우기로만 지움) */
   private storedPhoto(): string | undefined {
-    return currentPhotoUrl() ?? this.keptPhoto;
+    return currentPhotoUrl() ?? Progress.data.photo;
   }
 
   private async takePhoto(): Promise<void> {
@@ -183,7 +180,6 @@ export class AvatarPicker {
       this.note.textContent = '';
       return;
     }
-    this.keptPhoto = url;
     Progress.setPhoto(url);
     this.render();
   }
@@ -192,7 +188,6 @@ export class AvatarPicker {
     const u = unlocks();
     const now = currentAvatarId();
     const photo = this.storedPhoto();
-    if (currentPhotoUrl()) this.keptPhoto = currentPhotoUrl();
     this.photoGroup.hidden = !!u.showcase;
     this.photoTile.classList.toggle('is-empty', !photo);
     if (photo) this.photoImg.src = photo;

@@ -29,17 +29,20 @@ export interface MyStats {
   dust: number;
 }
 
-/** 내 기록 수: 진행 저장의 셈이 있으면 그것, 없으면(옛 저장) 이 기기의 줄로 */
+/** 진행 저장이 런의 끝마다 세기 시작한 때 (2026-12-01 11:42 — 쇼케이스 흐름 커밋). 그 전에 남긴 줄은 이 기기 줄로 더한다 */
+export const COUNT_START = Date.parse('2026-12-01T11:42:44+09:00');
+
+/** 내 기록 수 = 진행 저장의 셈(세기 시작한 뒤) + 그 전에 남긴 이 기기의 줄 (2026-12-01 점검: 옛 사용자의 수가 첫 런 뒤 1로 줄던 것) */
 export function myStats(p: MyStatsInput, mine: readonly RecordRow[]): MyStats {
-  const counted = p.runs !== undefined;
+  const old = mine.filter((r) => r.ts < COUNT_START);
   return {
     bestNight: p.bestNight,
     bestScore: p.bestScore,
-    runs: counted ? p.runs ?? 0 : mine.length,
-    nightsKept: counted ? p.nightsKept ?? 0 : mine.reduce((n, r) => n + r.night, 0),
+    runs: (p.runs ?? 0) + old.length,
+    nightsKept: (p.nightsKept ?? 0) + old.reduce((n, r) => n + r.night, 0),
     friends: (['tori', 'doto'] as const).filter((id) => p.friends.includes(id)),
-    calms: counted ? p.calms ?? 0 : mine.filter((r) => r.badges.includes('nowol')).length,
-    completeWins: counted ? p.completeWins ?? 0 : mine.filter((r) => r.badges.includes('complete')).length,
+    calms: (p.calms ?? 0) + old.filter((r) => r.badges.includes('nowol')).length,
+    completeWins: (p.completeWins ?? 0) + old.filter((r) => r.badges.includes('complete')).length,
     regions: p.discovered.length,
     dust: p.dust,
   };

@@ -28,6 +28,15 @@ export function migrateRowV2(r: LegacyRow): LegacyRow {
   return { ...r, nights: r.nights ?? (r.outcome === 'over' ? 0 : 1), path: r.path ?? 'mixed', dust: r.dust ?? 0 };
 }
 
+/** 정렬해 cap줄 — 새 줄은 늘 남긴다(밀려나면 그 위의 맨 아래 줄을 대신 뺌) */
+export function keepNewest(prev: readonly RecordRow[], row: RecordRow, cap: number): RecordRow[] {
+  const sorted = sortRecords([...prev, row]);
+  if (sorted.length <= cap) return sorted;
+  const top = sorted.slice(0, cap);
+  if (top.includes(row)) return top;
+  return [...sorted.filter((r) => r !== row).slice(0, Math.max(0, cap - 1)), row];
+}
+
 /** 이 기기 id (처음 한 번 만들어 둔다) */
 export function localDeviceId(storage: Store): string {
   try {
@@ -55,10 +64,12 @@ export class LocalRanking implements Ranking {
 
   async submit(entry: ScoreSubmission): Promise<SubmitResult> {
     const row: RecordRow = { ...entry, recordId: makeUuid(), deviceId: this.deviceId, ts: this.now().getTime() };
-    const all = [...this.read(), row];
-    this.write(capRecords(all, this.cap()));
-    const today = todayRows(all, this.now());
-    return { recordId: row.recordId, rank: rankIn(all, row.recordId), todayRank: rankIn(today, row.recordId), todayCount: today.length };
+    const prev = this.read();
+    // 한도가 줄어도(쇼케이스를 끄면 500 → 100) 있던 줄은 지우지 않는다 — 꽉 찼으면 새 줄 대신 맨 아래 다른 줄 하나만 뺀다 (2026-12-01 점검)
+    const kept = keepNewest(prev, row, Math.max(this.cap(), prev.length));
+    this.write(kept);
+    const today = todayRows(kept, this.now());
+    return { recordId: row.recordId, rank: rankIn(kept, row.recordId), todayRank: rankIn(today, row.recordId), todayCount: today.length };
   }
 
   async top(period: RankingPeriod, limit = CAP_NORMAL * 5): Promise<RankingRow[]> {

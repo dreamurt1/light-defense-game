@@ -22,9 +22,9 @@ export const TAP_HINT = FS_HINT;
 export const EXIT_HINT = FS_HINT;
 /** 안내를 이미 보고 한 번 눌렀음 (다음 방문부터 띄우지 않음) */
 const HINT_SEEN_KEY = 'ld.fsHint.v1';
-export function hintSeen(storage: Pick<Storage, 'getItem'> = localStorage): boolean {
+export function hintSeen(storage?: Pick<Storage, 'getItem'>): boolean {
   try {
-    return storage.getItem(HINT_SEEN_KEY) === '1';
+    return (storage ?? localStorage).getItem(HINT_SEEN_KEY) === '1';
   } catch {
     return false;
   }

@@ -32,14 +32,17 @@ function decodeImage(src: string, limitMs: number): Promise<void> {
     const done = (): void => resolve();
     const timer = window.setTimeout(done, limitMs);
     const img = new Image();
+    const finish = (): void => {
+      window.clearTimeout(timer);
+      done();
+    };
     img.src = src;
-    img
-      .decode()
-      .catch(() => undefined)
-      .finally(() => {
-        window.clearTimeout(timer);
-        done();
-      });
+    // decode가 없는 옛 브라우저(오래된 웹뷰)는 onload로 — 예외로 걷기가 멈추지 않게 (2026-12-01 점검)
+    if (typeof img.decode === 'function') img.decode().then(finish, finish);
+    else {
+      img.onload = finish;
+      img.onerror = finish;
+    }
   });
 }
 
@@ -75,7 +78,7 @@ export function runSplash(): void {
     const mine = ++token;
     if (first) {
       // 홈 그림을 받은 뒤 걷는다(빈 바탕이 보이지 않게) + 최소 시간
-      await Promise.all([quick ? Promise.resolve() : decodeImage(homeArt(), HOME_ART_WAIT_MS), new Promise((r) => window.setTimeout(r, quick ? 0 : Math.max(0, MIN_MS - performance.now())))]);
+      await Promise.all([quick ? Promise.resolve() : decodeImage(homeArt(), HOME_ART_WAIT_MS), new Promise((r) => window.setTimeout(r, quick ? 0 : Math.max(0, MIN_MS - performance.now())))]).catch(() => undefined);
     }
     if (mine !== token) return; // 그사이 다시 띄움
     setFill(1);

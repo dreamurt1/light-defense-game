@@ -252,6 +252,8 @@ export class ResultSheet {
   private openRun(s: RunSummary, best: boolean): void {
     this.summary = s;
     this.result = null;
+    // 런마다 남기기 상태를 새로 (쇼케이스에서 같은 화면의 둘째 손님부터 올리기가 버려지던 것 — 2026-12-01 점검)
+    this.save.disabled = false;
     this.el.dataset.mode = 'run';
     this.el.dataset.outcome = s.outcome === 'home' ? 'clear' : 'over';
     this.title.textContent = runTitle(s);
@@ -350,10 +352,14 @@ export class ResultSheet {
   }
 
   /** 런의 끝만 지난 밤들에 남긴다 (튜토리얼·테스트는 남기지 않음) — 기록 v5(systems/records.ts) */
+  /** 이미 남긴 런 (같은 런을 두 번 남기지 않게) */
+  private submitted: RunSummary | null = null;
+
   private async submit(): Promise<void> {
     const s = this.summary;
-    if (!s || this.save.disabled) return;
+    if (!s || this.save.disabled || this.submitted === s) return;
     this.save.disabled = true;
+    this.submitted = s;
     const id = currentAvatarId();
     const photoUrl = id === PHOTO_ID ? currentPhotoUrl() : undefined;
     const thumb = photoUrl ? await photoThumb(photoUrl) : undefined;

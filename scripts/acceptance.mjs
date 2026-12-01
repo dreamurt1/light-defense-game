@@ -906,6 +906,14 @@ if (!skipLong) {
       await page.evaluate(`document.querySelector('.result__rank-btn').click(), 1`);
       await sleep(800);
       r.rankTab = await text(page, '.rank-records .tab.is-on');
+      // 같은 화면(새로고침 없이)에서 둘째·셋째 손님도 올리기가 남는다 (2026-12-01 점검 — 둘째부터 조용히 버려지던 것)
+      for (const sc of [321, 654]) {
+        await page.evaluate(`(async () => { const { bus } = await import('/src/core/events.ts'); bus.emit('run:end', { summary: { outcome: 'over', reason: 'hearts', night: 2, nights: 1, score: ${sc}, lastSurvivedSec: 10, stats: { rescued: 0, retreated: 0, stationsLit: 0, maxCombo: 0, survivedSec: 10, itemsUsed: 0 }, mercy: 0, banish: 0, dust: 0, path: 'mixed', characterId: 'lumi', seed: 1, level: 1, badges: [], calmed: false, completes: 0 }, best: false }); return 1; })()`);
+        await sleep(400);
+        await page.evaluate(`[...document.querySelectorAll('.record-prompt__actions button')].find((b) => b.textContent.includes('올리기'))?.click(), 1`);
+        await sleep(400);
+      }
+      r.rowsAfterGuests = await rows();
       r.operator = await page.evaluate(`(async () => { const { bus } = await import('/src/core/events.ts'); bus.emit('ui:open-settings'); await new Promise((res) => setTimeout(res, 300)); const e = document.querySelector('.operator'); return !!e && !e.hidden; })()`);
       await page.navigate(`${BASE}?showcase=0`);
       await waitFor(page, `document.documentElement.dataset.screen === 'home' && !document.getElementById('splash')`, 20000);
@@ -923,7 +931,7 @@ if (!skipLong) {
   record(
     'I26 쇼케이스 운영 흐름(2026-12-01) — ?showcase=1 켬(주소에서 지움) · 홈 두 버튼 · 런 끝 순위판에 올릴까요? → 오늘 1위 / 1명 + QR · 운영자 칸 · ?showcase=0 → 보통 홈 · 보통 런 끝은 조용히 남김',
     showcase.on.search === '' && showcase.on.start === '소풍가는 여우로 계속해요' && showcase.on.guest && showcase.prompt && showcase.rankLine === '오늘 1위 / 1명' && showcase.qr && showcase.rows === 1 &&
-      showcase.rankTab === '오늘' && showcase.operator && showcase.off.start === '밤 나들이 시작' && !showcase.off.guest && !showcase.off.operator &&
+      showcase.rankTab === '오늘' && showcase.rowsAfterGuests === 3 && showcase.operator && showcase.off.start === '밤 나들이 시작' && !showcase.off.guest && !showcase.off.operator &&
       !showcase.normal.prompt && showcase.normal.added === 1 && !showcase.normal.qr && showcase.errs.length === 0,
     showcase,
   );
