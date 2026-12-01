@@ -20,6 +20,7 @@ import { isAppMode, toggleFullscreen } from './fullscreen';
 import { currentGuide, currentInstallState, installedJustNow, promptInstall } from './install';
 import { INSTALL_TEXT } from '../systems/installGuide';
 import { OperatorPanel } from './OperatorPanel';
+import { openFirstProfile } from './FirstProfileSheet';
 import { OPERATOR_HOLD_MS } from '../systems/showcase';
 
 type Toggle = 'bgm' | 'sfx' | 'vibration';
@@ -145,9 +146,10 @@ export class SettingsSheet {
         return;
       }
       this.disarmReset();
+      // 처음부터 다시 (2026-12-01): 진행 + 이름·사진도 새로 — 설정창을 닫고 첫 방문 창(새 무작위 짝)을 연다. 지난 밤들 기록은 그대로(운영자 칸이 따로 지움)
       Progress.reset();
-      this.resetButton.textContent = '처음부터 다시 시작해요';
-      window.setTimeout(() => this.disarmReset(), 1600);
+      this.toggle(false);
+      openFirstProfile();
     });
     // 휴대폰 화면 방향 고정 (2026-11-19): 자동 = 기기 방향
     const phoneRow = h(
@@ -216,10 +218,11 @@ export class SettingsSheet {
           h('div', { class: 'settings__label' }, '조작', h('div', { class: 'settings__help' }, art, h('span', { class: 'settings__help-text' }, this.helpLine, h('small', {}, 'PC는 WASD로 걷고, 마우스를 끌었다 놓아 빛을 보내요')))),
           ...screenRows,
         ),
+        // 운영자 칸·버전 글자는 두 칸 목록 안 맨 아래(두 칸에 걸침) — 낮은 가로(폰 가로)에서는 이 목록만 넘기므로 밖에 두면 위 줄을 덮었다 (2026-12-01)
+        this.operator.el,
+        this.versionText(),
       ),
-      this.operator.el,
       h('div', { class: 'sheet__actions sheet__actions--single' }, close),
-      this.versionText(),
     );
     this.el = h('section', { class: 'sheet sheet--settings', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'settings-title' }, this.panel);
     this.el.hidden = true;
@@ -313,6 +316,7 @@ export class SettingsSheet {
     }
     if (open) {
       this.render();
+      this.operator.refresh();
       this.panel.focus({ preventScroll: true });
     }
   }

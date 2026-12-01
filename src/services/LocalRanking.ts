@@ -101,6 +101,15 @@ export class LocalRanking implements Ranking {
     return added;
   }
 
+  /** 한 줄 지우기 (운영자 — 쇼케이스에서 보기 나쁜 이름 등, 2026-12-01) */
+  remove(recordId: string): boolean {
+    const rows = this.read();
+    const next = rows.filter((r) => r.recordId !== recordId);
+    if (next.length === rows.length) return false;
+    this.write(next);
+    return true;
+  }
+
   /** 오늘 기록만 / 모든 기록 지우기 (운영자) */
   clear(scope: 'day' | 'all'): void {
     if (scope === 'all') return this.write([]);

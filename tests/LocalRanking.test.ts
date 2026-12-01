@@ -138,6 +138,17 @@ describe('LocalRanking v5 (2026-12-01 기록 v5)', () => {
     expect(await b.top('all')).toEqual([]);
   });
 
+  it('한 줄 지우기 (운영자): 있는 줄이면 true·빠짐, 없는 id면 false', async () => {
+    let clock = 1_000;
+    const r = new LocalRanking(memoryStorage(), () => new Date(clock++));
+    const a = await r.submit(entry(500, 60, '남길 손님'));
+    const b = await r.submit(entry(900, 60, '지울 이름'));
+    expect(r.remove(b.recordId)).toBe(true);
+    expect((await r.top('all')).map((x) => x.recordId)).toEqual([a.recordId]);
+    expect(r.remove('없는-id')).toBe(false);
+    expect((await r.top('all')).length).toBe(1);
+  });
+
   it('me: 이 기기의 가장 좋은 줄 (이름을 주면 그 이름만)', async () => {
     let clock = 1_000;
     const r = new LocalRanking(memoryStorage(), () => new Date(clock++));

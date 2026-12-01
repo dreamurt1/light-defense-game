@@ -83,6 +83,35 @@ export function applyEntryQuery(): void {
   }
 }
 
+/** 쇼케이스 모드: 게임이 보이는 동안 화면이 저절로 꺼지지 않게 (Screen Wake Lock, 2026-12-01 — 부스 기기, 지원 안 하면 조용히 넘어감) */
+export function installShowcaseWakeLock(): void {
+  type Sentinel = { release(): Promise<void>; addEventListener(t: 'release', fn: () => void): void };
+  const nav = navigator as Navigator & { wakeLock?: { request(type: 'screen'): Promise<Sentinel> } };
+  if (!nav.wakeLock) return;
+  let lock: Sentinel | null = null;
+  const want = (): boolean => readOn() && document.visibilityState === 'visible';
+  const sync = (): void => {
+    if (want() && !lock) {
+      nav.wakeLock
+        ?.request('screen')
+        .then((s) => {
+          lock = s;
+          s.addEventListener('release', () => (lock = null));
+          if (!want()) void s.release();
+        })
+        .catch(() => undefined);
+    } else if (!want() && lock) {
+      void lock.release().catch(() => undefined);
+      lock = null;
+    }
+  };
+  document.addEventListener('visibilitychange', sync);
+  bus.on('ui:showcase', sync);
+  // 브라우저에 따라 첫 손길 뒤에만 허락 → 누를 때마다 한 번 더 시도(이미 잡았으면 아무 일도 없음)
+  addEventListener('pointerup', sync, { capture: true, passive: true });
+  sync();
+}
+
 /** 집에서 연 QR의 이름·사진 (한 번만) */
 export function takeInvite(): { name: string; avatarId: string | null } | null {
   const v = invite;

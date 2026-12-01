@@ -99,8 +99,11 @@ export async function openPage({ width = 390, height = 844, scale = 2, phone = f
   let id = 0;
   const pending = new Map();
   const logs = [];
+  /** CDP 이벤트 받기 (2026-12-01 — 화면 녹화 scripts/record-clip.mjs의 Page.screencastFrame 등) */
+  const listeners = new Map();
   ws.addEventListener('message', (ev) => {
     const msg = JSON.parse(ev.data);
+    if (msg.method && listeners.has(msg.method)) for (const fn of listeners.get(msg.method)) fn(msg.params);
     if (msg.id && pending.has(msg.id)) {
       pending.get(msg.id)(msg);
       pending.delete(msg.id);
@@ -145,6 +148,7 @@ export async function openPage({ width = 390, height = 844, scale = 2, phone = f
     evaluate,
     logs,
     navigate: (url) => send('Page.navigate', { url }),
+    on: (method, fn) => listeners.set(method, [...(listeners.get(method) ?? []), fn]),
     screenshot: async () => Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'),
     close: () => {
       ws.close();

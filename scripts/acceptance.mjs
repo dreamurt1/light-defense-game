@@ -1013,6 +1013,39 @@ if (!skipLong) {
     install.browser?.btn && install.browser.prompts === 1 && install.browser.note && !install.browser.btnAfter && install.browser.row && !install.app?.btn && !install.app?.row && !install.browser.errs.length && !install.app.errs.length,
     install,
   );
+  // I29 운영자 '오늘 순위 (한 줄씩 지우기)' + '처음부터 다시' = 진행 + 이름·사진도 새로 (2026-12-01 — 쇼케이스 대비)
+  const opReset = await (async () => {
+    const page = await openPage({ width: 844, height: 390, scale: 1, phone: true });
+    const r = {};
+    try {
+      await page.navigate(BASE);
+      await sleep(300);
+      const now = Date.now();
+      const rows = ['좋은 이름', '나쁜 이름'].map((n, i) => ({ recordId: 'r' + i, deviceId: 'd', name: n, avatar: { kind: 'preset', id: 'fox' }, badges: [], score: 900 - i * 100, night: 2, path: 'mixed', survivedSec: 60, ts: now - i * 1000, clientVersion: 't' }));
+      await page.evaluate(`localStorage.clear(); localStorage.setItem('ld.progress.v2', JSON.stringify({ tutorialDone: true, profileSet: true, avatar: { kind: 'preset', id: 'fox' }, bestNight: 3 })); localStorage.setItem('ld.settings.v1', JSON.stringify({ nickname: '별보는 여우', showcase: true })); localStorage.setItem('ld.ranking.v5', ${JSON.stringify(JSON.stringify(rows))}); 1`);
+      await page.navigate(BASE);
+      await waitFor(page, `document.documentElement.dataset.screen === 'home' && !document.getElementById('splash')`, 20000);
+      await sleep(300);
+      await page.evaluate(`document.querySelector('.home__settings').click(), 1`);
+      await sleep(400);
+      r.listBefore = await page.evaluate(`document.querySelectorAll('.operator__row').length`);
+      await page.evaluate(`(() => { const row = [...document.querySelectorAll('.operator__row')].find((x) => x.textContent.includes('나쁜 이름')); const b = row.querySelector('.operator__del'); b.click(); b.click(); return 1; })()`);
+      await sleep(400);
+      r.stored = await page.evaluate(`JSON.parse(localStorage.getItem('ld.ranking.v5')).map((x) => x.name)`);
+      await page.evaluate(`(() => { const b = [...document.querySelectorAll('.settings__buttons .pill')].find((x) => x.textContent.includes('처음부터 다시')); b.click(); b.click(); return 1; })()`);
+      await sleep(600);
+      r.reset = await page.evaluate(`JSON.stringify({ settings: !document.querySelector('.sheet--settings').hidden, first: !document.querySelector('.sheet--first-profile').hidden, name: document.querySelector('.first-profile__name').value, best: JSON.parse(localStorage.getItem('ld.progress.v2')).bestNight ?? 0 })`).then(JSON.parse);
+      r.errs = errorsOf(page).slice(0, 3);
+    } finally {
+      page.close();
+    }
+    return r;
+  })();
+  record(
+    "I29 운영자 줄 지우기·처음부터 다시(2026-12-01) — 오늘 순위에서 그 줄만 지움(두 번 눌러) · 처음부터 다시 = 진행 비우고 설정 닫고 새 짝으로 첫 방문 창",
+    opReset.listBefore === 2 && JSON.stringify(opReset.stored) === JSON.stringify(['좋은 이름']) && !opReset.reset.settings && opReset.reset.first && opReset.reset.name && opReset.reset.name !== '별보는 여우' && opReset.reset.best === 0 && opReset.errs.length === 0,
+    opReset,
+  );
   record('I 런 점검 중 콘솔 오류', flow.errs.length + parade.errs.length === 0, [...flow.errs, ...parade.errs]);
 }
 
