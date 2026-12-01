@@ -17,7 +17,7 @@ b. Done. Ran in this commit: doc:skill → zip committed with HEAD. Will re-chec
 
 ■ NOT committed — please note (privacy, public repo)
 - `docs/handoff-planning-26-1201.md` and `docs/plan/showcase-presentation-notes-26-1201.md` are NOT in the public GitHub repo.
-- Reason: they name the event organiser/venue and describe the participants' background (회복 청년 / 고립은둔 청년). That would publicly link Ryan to it, and none of it is in the repo yet. CLAUDE.md rule: public repo, no personal details.
+- Reason: they name the event organiser/venue and describe the participants' background (details only in docs/private/). That would publicly link Ryan to it, and none of it is in the repo yet. CLAUDE.md rule: public repo, no personal details.
 - They stay on the PC (your connected folder reads them normally) and in Ryan's private Desktop backup. I asked Ryan whether to commit them. If he says yes, I'll commit as-is.
 - Please avoid putting participant-background details in files meant for commit; keep them in docs that stay local.
 

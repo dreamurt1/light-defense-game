@@ -65,10 +65,12 @@ fresh.length ? warn(`아직 커밋 안 된 편지 ${fresh.length}통(처리 전�
 const latest = readdirSync(inbox).filter((f) => f.endsWith('.md')).sort().slice(-3);
 ok(`최근 편지: ${latest.join(' · ')}`);
 
-console.log('\n[공개 보류 문서 (이 PC·비공개 백업에만 — 2026-12-01 라이언)]');
-for (const f of ['docs/handoff-planning-26-1201.md', 'docs/plan/showcase-presentation-notes-26-1201.md']) {
-  existsSync(join(ROOT, f)) ? ok(`${f} 있음 (커밋하지 않음)`) : warn(`${f} 없음 → 바탕화면 백업 planning-local-only\\에서 복사`);
-}
+console.log('\n[로컬 전용 (공개 저장소에 없음 — 이 PC·비공개 백업에만, 2026-12-01 라이언)]');
+const privDir = join(ROOT, 'docs', 'private');
+existsSync(privDir) ? ok(`docs/private/ 있음 (${readdirSync(privDir).length}개 — 행사·사람·연락처, .gitignore)`) : warn('docs/private/ 없음 → 바탕화면 백업 docs-private\\를 docs\\private\\로 복사');
+const notes = 'docs/plan/showcase-presentation-notes-26-1201.md';
+existsSync(join(ROOT, notes)) ? ok(`${notes} 있음 (행사 제목이 있어 커밋 보류)`) : warn(`${notes} 없음 → 바탕화면 백업 planning-local-only\\에서 복사`);
+existsSync(join(ROOT, 'hand-offs', 'showcase-deck-26-1201')) ? ok('발표 시안 hand-offs/showcase-deck-26-1201/ 있음 (커밋 안 함)') : warn('발표 시안 없음 → 바탕화면 백업 showcase-deck\\에서 복사');
 
 console.log('\n[스킬 zip]');
 const zip = join(ROOT, 'docs', 'skill', 'light-defense-game.zip');
