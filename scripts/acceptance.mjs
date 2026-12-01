@@ -315,7 +315,8 @@ if (!skipLong) {
     try {
       await page.navigate(`${BASE}?screen=home`);
       await sleep(800);
-      await page.evaluate(`localStorage.clear(); localStorage.setItem('ld.progress.v2', JSON.stringify({ tutorialDone: true })); 1`);
+      // 첫 방문 프로필 창(2026-12-01)은 이미 마친 사용자로
+      await page.evaluate(`localStorage.clear(); localStorage.setItem('ld.progress.v2', JSON.stringify({ tutorialDone: true, profileSet: true })); 1`);
       // 밤 2 정식 런을 아침 직전으로 (&preview=dawn — 서서 버팀)
       await page.navigate(`${BASE}?autoplay=9999&night=2&seed=7&idle&preview=dawn`);
       r.morning1 = await waitFor(page, `document.documentElement.dataset.screen === 'morning'`, 40000);
@@ -605,7 +606,8 @@ if (!skipLong) {
     try {
       await page.navigate(`${BASE}?screen=home`);
       await sleep(1200);
-      await page.evaluate(`localStorage.setItem('ld.progress.v2', JSON.stringify({ tutorialDone: true })); 1`);
+      // 첫 방문 프로필 창(2026-12-01)은 이미 마친 사용자로 — 창이 홈을 덮으면 '상점'을 누를 수 없다
+      await page.evaluate(`localStorage.setItem('ld.progress.v2', JSON.stringify({ tutorialDone: true, profileSet: true })); 1`);
       await page.navigate(BASE);
       // 2026-11-25: 느린 렌더러(WARP)에선 홈이 늦게 떠 고정 대기로는 '상점'을 놓쳤다 → 홈 버튼이 보일 때까지
       // 2026-11-30: 로딩 화면 최소 1.8초(빛 숨쉬기) — 홈이 먼저 그려져도 로딩 화면이 덮고 있는 동안은 누름이 닿지 않는다 → 로딩 화면이 걷힌 뒤에
@@ -838,6 +840,38 @@ if (!skipLong) {
       !card.after.open && !card.after.held && card.after.t > 0 &&
       card.tut.open && card.tut.title === '처음 밤' && !card.tapped.open && !card.tapped.held && card.errs.length === 0,
     card,
+  );
+  // I25 첫 방문 프로필 (2026-12-01 09:18 라이언 — 기획 order-first-visit-profile): 처음 온 사람 = 로딩 화면이 걷히면 홈 위에 첫 방문 창,
+  //     게스트 동물 사진 ↔ 같은 동물 무작위 이름('{꾸밈말} {동물}'), 루미·이름 없는 등불지기 아님 · 좋아요 → 닫힘 · 다시 열어도 안 뜸
+  const firstVisit = await (async () => {
+    const page = await openPage({ width: 390, height: 844, scale: 1, phone: true });
+    const st = () => page.evaluate(`JSON.stringify({ open: !document.querySelector('.sheet--first-profile').hidden, name: document.querySelector('.first-profile__name').value, face: document.querySelector('.first-profile__face img').getAttribute('src'), chip: document.querySelector('.profile__name').textContent })`).then(JSON.parse);
+    try {
+      await page.navigate(BASE);
+      await sleep(300);
+      await page.evaluate(`localStorage.clear(); 1`);
+      await page.navigate(BASE);
+      await waitFor(page, `!document.querySelector('.sheet--first-profile').hidden`, 20000);
+      const first = await st();
+      await page.evaluate(`[...document.querySelectorAll('.first-profile__actions button')].find((b) => b.textContent.includes('좋아요')).click(), 1`);
+      await sleep(400);
+      const closed = await st();
+      await page.navigate(BASE);
+      await waitFor(page, `document.documentElement.dataset.screen === 'home' && !document.getElementById('splash')`, 20000);
+      await sleep(500);
+      const again = await st();
+      return { first, closed, again, errs: errorsOf(page) };
+    } finally {
+      page.close();
+    }
+  })();
+  const GUEST = { raccoon: '너구리', fox: '여우', deer: '사슴', lion: '사자', sheep: '양', penguin: '펭귄', chick: '병아리', unicorn: '유니콘', giraffe: '기린', turtle: '거북' };
+  const faceId = (firstVisit.first.face.match(/avatars\/(\w+)\.webp/) || [])[1];
+  record(
+    'I25 첫 방문 프로필(2026-12-01) — 처음 온 사람 = 첫 방문 창, 게스트 동물 사진 ↔ 같은 동물 무작위 이름(루미·이름 없는 등불지기 아님) · 좋아요 → 닫힘 · 다시 열어도 안 뜸',
+    firstVisit.first.open && !!GUEST[faceId] && firstVisit.first.name.endsWith(' ' + GUEST[faceId]) && firstVisit.first.chip === firstVisit.first.name &&
+      !firstVisit.closed.open && !firstVisit.again.open && firstVisit.again.chip === firstVisit.first.name && firstVisit.errs.length === 0,
+    firstVisit,
   );
   record('I 런 점검 중 콘솔 오류', flow.errs.length + parade.errs.length === 0, [...flow.errs, ...parade.errs]);
 }

@@ -64,6 +64,10 @@ export class HomeScreen {
       this.renderRecord();
       this.renderAvatar();
     });
+    bus.on('ui:profile-change', () => {
+      this.name.textContent = RunState.nickname;
+      this.renderAvatar();
+    });
     this.el = screenShell(
       'home',
       h('div', { class: 'home__scene', 'aria-hidden': 'true' }),

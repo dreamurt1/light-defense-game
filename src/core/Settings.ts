@@ -6,7 +6,8 @@ import type { OrientationPref, PhoneOrientation } from './layout';
 
 const KEY = 'ld.settings.v1';
 /** 닉네임 최대 글자 수 (제안: 기획서에 없음) */
-export const NICKNAME_MAX = 12;
+/** 이름 최대 길이 — 12 → 10 (2026-12-01 라이언, systems/profileName.ts NAME_MAX) */
+export const NICKNAME_MAX = 10;
 
 export interface SettingsData {
   bgm: boolean;

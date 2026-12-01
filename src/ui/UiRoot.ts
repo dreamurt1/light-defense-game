@@ -14,6 +14,7 @@ import { Router } from './Router';
 import { SettingsSheet } from './SettingsSheet';
 import { TestSheet } from './TestSheet';
 import { AvatarPicker } from './AvatarPicker';
+import { FirstProfileSheet } from './FirstProfileSheet';
 import { NightCard } from './NightCard';
 import { Sticks } from './Sticks';
 import { Toast } from './Toast';
@@ -53,6 +54,7 @@ export function mountUi(root: HTMLElement, game: Phaser.Game): Router {
     new HighlightCut().el,
     settings.el,
     new TestSheet().el,
+    new FirstProfileSheet().el,
     new AvatarPicker().el,
     createTurnHint(),
   );

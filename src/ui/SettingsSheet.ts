@@ -11,7 +11,8 @@ import { RunState } from '../core/RunState';
 import { Sfx } from '../audio/Sound';
 import { audio } from '../audio/AudioEngine';
 import type { PhoneOrientation } from '../core/layout';
-import { NICKNAME_MAX, cleanNickname, loadSettings, onSettingsChange, saveSettings, type SettingsData } from '../core/Settings';
+import { NICKNAME_MAX, loadSettings, onSettingsChange, saveSettings, type SettingsData } from '../core/Settings';
+import { setName } from './profile';
 import { h } from './dom';
 import { openStory } from './Story';
 import { isTouchDevice, lockOrientation, refreshLayout } from './layout';
@@ -91,11 +92,14 @@ export class SettingsSheet {
       autocomplete: 'off',
       'aria-label': '닉네임',
     });
+    // 비우면 무작위 이름으로 다시 뽑는다 (2026-12-01 라이언 — ui/profile.ts)
     this.nickname.addEventListener('change', () => {
-      this.data.nickname = cleanNickname(this.nickname.value);
+      this.data.nickname = setName(this.nickname.value);
       this.nickname.value = this.data.nickname;
-      RunState.nickname = this.data.nickname;
-      this.persist();
+    });
+    bus.on('ui:profile-change', () => {
+      this.data.nickname = RunState.nickname;
+      if (document.activeElement !== this.nickname) this.nickname.value = RunState.nickname;
     });
 
     const sw = (label: string) => h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-label': label }, h('span', { class: 'switch__knob' }));

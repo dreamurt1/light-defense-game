@@ -11,6 +11,7 @@ import cutsJson from './cuts.json';
 import albumJson from './album.json';
 import avatarsJson from './avatars.json';
 import tipsJson from './tips.json';
+import namesJson from './names.json';
 import nightsJson from './nights.json';
 import shopJson from './shop.json';
 import obstaclesJson from './obstacles.json';
@@ -445,6 +446,8 @@ export const GameData = {
   avatars: avatarsJson.avatars as unknown as import('../systems/avatars').AvatarDef[],
   /** 팁 (2026-12-01, systems/tips.ts) — 라이언 문장 그대로 */
   tips: tipsJson as unknown as import('../systems/tips').TipsData,
+  /** 무작위 이름의 꾸밈말 30 (2026-12-01, systems/profileName.ts) — 라이언 낱말 그대로 */
+  names: namesJson.modifiers as string[],
   /** 격자 맵 사전·맵 (2026-11-23, systems/grid.ts) */
   grid: obstaclesJson as unknown as GridDict,
   maps: Object.fromEntries([mapA1, mapA2, mapA3, mapB1, mapB2, mapC1, mapC2].map((m) => [m.id, m as unknown as GridMap])) as Record<string, GridMap>,

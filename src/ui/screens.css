@@ -2722,3 +2722,128 @@ button.profile:focus-visible {
   background: var(--dusk);
   object-fit: cover;
 }
+
+/* ---------- 첫 방문 프로필 창 (2026-12-01 09:18 라이언 — 기획 order-first-visit-profile §B): 게스트 동물 사진 + 그 동물 이름 · 다시 뽑기 · 좋아요 ---------- */
+.sheet--first-profile {
+  z-index: 5;
+  justify-content: center;
+  padding: calc(var(--u) * 20);
+  background: rgba(8, 6, 20, 0.6);
+}
+
+.sheet--first-profile .sheet__panel {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 12);
+  width: min(100%, calc(var(--u) * 440));
+  margin: 0 auto;
+  padding: calc(var(--u) * 30) calc(var(--u) * 28) calc(var(--u) * 24);
+  border-bottom: 1px solid color-mix(in srgb, var(--paper) 16%, transparent);
+  border-radius: calc(var(--u) * 28);
+  animation: sheet-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.first-profile__face {
+  display: block;
+  width: max(96px, calc(var(--u) * 116));
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dusk);
+  box-shadow:
+    0 0 0 3px var(--amber),
+    0 0 calc(var(--u) * 18) color-mix(in srgb, var(--amber) 45%, transparent);
+  cursor: pointer;
+  transition: transform 0.12s ease-out;
+}
+
+.first-profile__face:active {
+  transform: scale(1.04);
+}
+
+.first-profile__face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 이름: 누르면 바로 고치기 (iOS 확대를 막으려고 16px 이상) */
+.first-profile__name {
+  width: min(100%, 12em);
+  padding: calc(var(--u) * 6) calc(var(--u) * 10);
+  border: 0;
+  border-bottom: 2px dashed color-mix(in srgb, var(--paper) 35%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  font-size: max(18px, calc(var(--u) * 26));
+  font-weight: 800;
+  text-align: center;
+}
+
+.first-profile__name:focus {
+  outline: none;
+  border-bottom-color: var(--amber);
+}
+
+.first-profile__note {
+  margin: 0;
+  font-size: max(13px, calc(var(--u) * 15));
+  color: var(--paper-soft);
+}
+
+.first-profile__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 10);
+  width: 100%;
+  margin-top: calc(var(--u) * 6);
+}
+
+.first-profile__actions .pill svg {
+  width: calc(var(--u) * 20);
+  height: calc(var(--u) * 20);
+}
+
+/* 프로필 사진 창의 이름 바꾸기 줄 + 주사위 */
+.avatar-sheet__name {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--u) * 10);
+  margin-top: calc(var(--u) * 10);
+}
+
+.avatar-sheet__name-label {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  font-size: max(13px, calc(var(--u) * 14));
+  font-weight: 700;
+  color: var(--paper-soft);
+}
+
+.avatar-sheet__name-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 calc(var(--u) * 14);
+  border: 1px solid color-mix(in srgb, var(--paper) 28%, transparent);
+  border-radius: calc(var(--u) * 14);
+  background: color-mix(in srgb, #14152e 80%, transparent);
+  color: var(--paper);
+  font: inherit;
+  font-size: max(16px, calc(var(--u) * 18));
+}
+
+.avatar-sheet__name-input:focus {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+}
+
+.avatar-sheet__dice {
+  flex: none;
+}

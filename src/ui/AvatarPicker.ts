@@ -10,7 +10,9 @@ import { RunState } from '../core/RunState';
 import { GameData } from '../data';
 import { avatarLocked, avatarUrl, LOCK_HINT, resolveAvatarId, type AvatarDef, type AvatarUnlocks } from '../systems/avatars';
 import { h, svg } from './dom';
-import { lockIcon } from './icons';
+import { lockIcon, refreshIcon } from './icons';
+import { rollFromProfile, setName, syncNameToAvatar } from './profile';
+import { NAME_MAX } from '../systems/profileName';
 
 let picker: AvatarPicker | null = null;
 
@@ -29,9 +31,9 @@ export function avatarSrc(id: string | undefined): string {
   return avatarUrl(id && GameData.avatars.some((d) => d.id === id) ? id : 'lumi');
 }
 
-/** 홈 프로필 칸 */
-export function openAvatarPicker(): void {
-  picker?.toggle(true);
+/** 홈 프로필 칸(이름 바꾸기 칸 포함) · 첫 방문 창의 사진(withName false) */
+export function openAvatarPicker(withName = true): void {
+  picker?.toggle(true, withName);
 }
 
 /** 열려 있으면 닫고 true (뒤로가기) */
@@ -46,6 +48,8 @@ export class AvatarPicker {
   private readonly panel: HTMLElement;
   private readonly note: HTMLElement;
   private readonly tiles: { def: AvatarDef; el: HTMLButtonElement }[] = [];
+  private readonly nameRow: HTMLElement;
+  private readonly nameInput: HTMLInputElement;
 
   constructor() {
     const make = (def: AvatarDef): HTMLButtonElement => {
@@ -64,12 +68,32 @@ export class AvatarPicker {
     const guests = defs.filter((d) => d.group === 'guest').map(make);
 
     this.note = h('p', { class: 'avatar-sheet__note', role: 'status', 'aria-live': 'polite' });
+    // 이름 바꾸기 + 주사위 (2026-12-01 라이언 — 기획 order-first-visit-profile §B: 게스트 동물이면 짝을 통째로, 루미·주민 사진이면 이름만)
+    this.nameInput = h('input', { class: 'avatar-sheet__name-input', type: 'text', maxlength: NAME_MAX, autocomplete: 'off', enterkeyhint: 'done', 'aria-label': '이름 바꾸기' }) as HTMLInputElement;
+    this.nameInput.addEventListener('change', () => {
+      const before = RunState.nickname;
+      this.nameInput.value = setName(this.nameInput.value);
+      if (this.nameInput.value !== before) this.note.textContent = '이름을 바꿨어요';
+    });
+    this.nameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') this.nameInput.blur();
+    });
+    const dice = h('button', { class: 'icon-button avatar-sheet__dice', type: 'button', 'aria-label': '다시 뽑기' }, svg(refreshIcon));
+    dice.addEventListener('click', () => {
+      rollFromProfile();
+      this.note.textContent = '';
+    });
+    this.nameRow = h('div', { class: 'avatar-sheet__name' }, h('label', { class: 'avatar-sheet__name-label' }, h('span', {}, '이름 바꾸기'), this.nameInput), dice);
+    bus.on('ui:profile-change', () => {
+      if (document.activeElement !== this.nameInput) this.nameInput.value = RunState.nickname;
+    });
     const close = h('button', { class: 'pill pill--secondary', type: 'button' }, '닫기');
     close.addEventListener('click', () => this.toggle(false));
     this.panel = h(
       'div',
       { class: 'sheet__panel', tabindex: -1 },
       h('h2', { class: 'sheet__title', id: 'avatar-title' }, '프로필 사진 고르기'),
+      this.nameRow,
       h('div', { class: 'avatar-sheet__scroll' }, h('p', { class: 'avatar-sheet__group' }, '친구들'), h('div', { class: 'avatar-sheet__grid' }, ...friends), h('p', { class: 'avatar-sheet__group' }, '게스트 동물'), h('div', { class: 'avatar-sheet__grid' }, ...guests)),
       this.note,
       h('div', { class: 'sheet__actions sheet__actions--single' }, close),
@@ -98,6 +122,8 @@ export class AvatarPicker {
     }
     this.note.textContent = '';
     Progress.setAvatar(def.id);
+    // 무작위 이름을 쓰는 중이면 그 동물 낱말도 맞춘다 (사진 ↔ 이름이 같은 동물)
+    syncNameToAvatar(def.id);
   }
 
   private render(): void {
@@ -111,9 +137,11 @@ export class AvatarPicker {
     }
   }
 
-  toggle(open: boolean): void {
+  toggle(open: boolean, withName = true): void {
     if (open) {
       this.note.textContent = '';
+      this.nameRow.hidden = !withName;
+      this.nameInput.value = RunState.nickname;
       this.render();
     }
     this.el.hidden = !open;

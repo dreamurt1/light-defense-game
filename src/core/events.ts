@@ -141,6 +141,10 @@ export interface GameEvents {
   'tutorial:hud': { text: string; sec: number };
   /** 아래 막대 설명을 눌러 건너뜀 */
   'ui:tutorial-hud-skip': undefined;
+  /** 이름·프로필 사진이 바뀜 (2026-12-01, ui/profile.ts) */
+  'ui:profile-change': undefined;
+  /** 첫 방문 프로필 창을 닫음 (2026-12-01, ui/FirstProfileSheet.ts) */
+  'ui:first-profile-done': undefined;
   /** 스플래시 불러오기 막대 (0~1) */
   'ui:load-progress': { value: number };
   'ui:navigate': { to: ScreenId };

@@ -13,6 +13,7 @@ import { loadSettings, saveSettings } from '../core/Settings';
 import { h } from './dom';
 import { isTouchDevice } from './layout';
 import { whenSplashGone } from './Splash';
+import { firstProfilePending } from './FirstProfileSheet';
 
 /** 전체 화면 안내 — 하나로 통일 (2026-11-30 라이언 문구 그대로). 처음 방문한 홈 화면에서 곧바로 뜨고 첫 클릭·터치 때까지만, 그 뒤로는 띄우지 않는다(산만함) */
 export const FS_HINT = '전체화면은 홈 화면의 빈 곳을 누르거나 설정 창에서 켜고 꺼요';
@@ -156,10 +157,15 @@ export function installAutoFullscreen(): void {
   // 전체 화면 안내(2026-11-30 라이언): 처음 방문해 홈 화면이 뜨면 곧바로, 첫 클릭·터치 때까지만 — 그 뒤로(다음 방문 포함)는 띄우지 않는다.
   // 전체 화면을 쓸 수 없는 브라우저(아이폰 사파리 등)·홈 화면 앱·판으로 바로 열린 경우는 띄우지 않는다
   const tapHint = makeHint(FS_HINT, 'fs-hint--tap', markHintSeen);
-  whenSplashGone(() => {
+  const showTapHint = (): void => {
     if (hintSeen() || !document.fullscreenEnabled || isAppMode()) return;
     if (document.documentElement.dataset.screen !== 'home') return;
     tapHint.show();
+  };
+  // 첫 방문 프로필 창(2026-12-01)이 뜨면 그 창을 닫은 뒤에
+  whenSplashGone(() => {
+    if (firstProfilePending()) bus.on('ui:first-profile-done', showTapHint);
+    else showTapHint();
   });
   bus.on('run:start', () => tapHint.hide());
 

@@ -32,6 +32,8 @@ export interface ProgressData {
   storySeen?: boolean;
   /** 고른 프로필 사진 (2026-12-01 — systems/avatars.ts, 없으면 고른 등불지기 얼굴) */
   avatar?: AvatarRef;
+  /** 첫 방문 프로필 창을 마쳤다 (2026-12-01 — ui/FirstProfileSheet.ts) */
+  profileSet?: boolean;
 }
 
 export const EMPTY_PROGRESS: ProgressData = { tutorialDone: false, friends: [], demo: false, bestNight: 0, bestScore: 0, dust: 0, discovered: [], cosmetics: [], seenCuts: [] };
@@ -159,6 +161,12 @@ export const Progress = {
   setAvatar(id: string): void {
     if (data.avatar?.id === id) return;
     data = { ...data, avatar: { kind: 'preset', id } };
+    save();
+  },
+  /** 첫 방문 프로필 창을 마침 (2026-12-01) */
+  markProfileSet(): void {
+    if (data.profileSet) return;
+    data = { ...data, profileSet: true };
     save();
   },
   /** 하이라이트 컷을 이미 봤는가 (2026-11-27) */
