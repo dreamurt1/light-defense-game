@@ -73,6 +73,7 @@ const AUTO_GUARD_MS = 1000;
 
 /** 설정 스위치·홈 빈 곳 누르기: 지금 상태를 바꾸고, 휴대폰이면 다음 방문의 기본값으로도 기억한다 */
 export function toggleFullscreen(): void {
+  if (isAppMode()) return; // 설치한 앱은 이미 전체 화면 (크롬 안내가 다시 뜨지 않게)
   const on = document.fullscreenElement === null;
   if (on) enter();
   else {
@@ -211,7 +212,8 @@ export function installAutoFullscreen(): void {
 /** 홈 화면 빈 곳(버튼·창 밖)을 누르면 전체 화면을 켜고 끈다 (2026-11-30 라이언: "홈 화면에서는 자유자재로") */
 export function installHomeFullscreenToggle(home: HTMLElement): void {
   home.addEventListener('click', (e) => {
-    if (!document.fullscreenEnabled) return;
+    // 홈 화면 앱(설치한 앱)으로 열렸으면 이미 전체 화면 — 전체 화면 요청을 다시 부르면 크롬 '위에서 드래그…' 안내가 또 뜬다 (2026-12-01 라이언)
+    if (!document.fullscreenEnabled || isAppMode()) return;
     const t = e.target as Element | null;
     if (performance.now() - autoEnteredAt < AUTO_GUARD_MS) return;
     if (!t || t.closest('button, a, input, select, label, textarea, [role="dialog"], [role="switch"], [role="button"], .profile, .home__chips')) return;

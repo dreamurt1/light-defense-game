@@ -16,7 +16,7 @@ import { setName } from './profile';
 import { h } from './dom';
 import { openStory } from './Story';
 import { isTouchDevice, lockOrientation, refreshLayout } from './layout';
-import { toggleFullscreen } from './fullscreen';
+import { isAppMode, toggleFullscreen } from './fullscreen';
 import { OperatorPanel } from './OperatorPanel';
 import { OPERATOR_HOLD_MS } from '../systems/showcase';
 
@@ -167,7 +167,8 @@ export class SettingsSheet {
       // 휴대폰은 기기를 돌리면 바뀌므로 PC에서만
       h('div', { class: 'settings__row' }, h('span', {}, '스틱 좌우 바꾸기'), this.swapSticks),
       isTouchDevice() ? phoneRow : h('div', { class: 'settings__row' }, h('span', {}, '가로 화면'), this.landscape),
-      document.fullscreenEnabled ? h('div', { class: 'settings__row' }, h('span', {}, '전체 화면'), this.fullscreen) : null,
+      // 설치한 앱으로 열렸으면 이미 전체 화면이라 이 줄을 숨김(켜고 끌 때마다 크롬 안내가 뜨지 않게 — 2026-12-01)
+      document.fullscreenEnabled && !isAppMode() ? h('div', { class: 'settings__row' }, h('span', {}, '전체 화면'), this.fullscreen) : null,
     ].filter((r): r is HTMLDivElement => r !== null);
 
     const close = h('button', { class: 'pill pill--primary', type: 'button' }, '닫기');
