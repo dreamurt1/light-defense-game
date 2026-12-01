@@ -3418,3 +3418,93 @@ button.profile:focus-visible {
 :root[data-layout='landscape'] .my-records__stats {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+
+/* ---------- 앱으로 설치 (2026-12-01 라이언 — 브라우저로 들어왔을 때만) ---------- */
+.home__install {
+  min-height: max(40px, calc(var(--u) * 44));
+  padding: 0 calc(var(--u) * 16);
+  font-size: max(13px, calc(var(--u) * 15));
+  background: color-mix(in srgb, #14152e 72%, transparent);
+}
+
+.home__install[hidden],
+.home__install-note[hidden] {
+  display: none;
+}
+
+/* 세로: 설정(⚙) 바로 아래 오른쪽 맞춤 (위 줄은 프로필 칸이 넓어 나란히 두면 좁은 폰에서 겹침) */
+:root:not([data-layout='landscape']) .home__install {
+  position: absolute;
+  right: calc(var(--u) * 22);
+  top: calc(max(calc(var(--u) * 18), env(safe-area-inset-top, 0px)) + max(44px, calc(var(--u) * 52)) + var(--u) * 10);
+}
+
+/* 가로: 설정(⚙) 왼쪽 (쇼케이스 '새 손님이에요'와 같은 자리 — 쇼케이스에서는 이 버튼을 숨김) */
+:root[data-layout='landscape'] .home__install {
+  position: absolute;
+  top: calc(max(calc(var(--u) * 18), env(safe-area-inset-top, 0px)) + (max(44px, calc(var(--u) * 52)) - max(40px, calc(var(--u) * 44))) / 2);
+  right: calc(var(--u) * 22 + max(44px, calc(var(--u) * 52)) + var(--u) * 12);
+}
+
+/* 설치 직후 '홈 화면에 추가' 안내: 오른쪽 위 아래쪽, ✕로 닫음 */
+.home__install-note {
+  position: absolute;
+  right: calc(var(--u) * 22);
+  top: calc(max(calc(var(--u) * 18), env(safe-area-inset-top, 0px)) + max(44px, calc(var(--u) * 52)) + var(--u) * 12);
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: min(calc(100% - var(--u) * 44), 340px);
+  padding: 10px 6px 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, #14152e 94%, transparent);
+  color: var(--paper);
+  font-size: max(13px, calc(var(--u) * 15));
+  line-height: 1.45;
+  word-break: keep-all;
+  z-index: 3;
+}
+
+.home__install-close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--paper-soft);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* 설정 창 줄 */
+.settings__install[hidden] {
+  display: none;
+}
+
+.settings__install-lead {
+  min-width: 0;
+  font-size: max(13px, calc(var(--u) * 15));
+  color: var(--paper-soft);
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
+.settings__install-btn {
+  flex: none;
+  min-height: 44px;
+  font-size: max(14px, calc(var(--u) * 16));
+}
+
+.settings__install-note {
+  margin: 4px 0 8px;
+  font-size: max(13px, calc(var(--u) * 14));
+  color: var(--mint);
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.settings__install-note[hidden] {
+  display: none;
+}

@@ -12,6 +12,13 @@
     <meta name="darkreader-lock" />
     <!-- 홈 화면 앱(2026-11-20): 홈 화면 아이콘으로 열면 탭 없이 바로 전체 화면(display: fullscreen). 브라우저 주소로 열면 첫 탭에서 전체 화면(src/ui/fullscreen.ts) -->
     <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      // 앱으로 설치 (2026-12-01): 크롬 설치 요청이 게임 코드보다 먼저 올 수 있어 여기서 받아 둔다(크롬 자체 띠 대신 게임의 '앱으로 설치' 버튼 — ui/install.ts)
+      addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__ldBip = e;
+      });
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

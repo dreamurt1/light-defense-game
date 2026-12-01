@@ -971,6 +971,48 @@ if (!skipLong) {
     profile.title === '프로필' && profile.items === 8 && profile.more && profile.photo?.jpeg && profile.photo.bytes <= 20480 && profile.photo.chip && profile.cleared?.id === 'fox' && profile.errs.length === 0,
     profile,
   );
+  // I28 앱으로 설치 (2026-12-01 라이언 — 브라우저로 들어왔을 때만): 크롬 설치 요청 → 홈 오른쪽 위 버튼 → 누르면 설치 창 → 설치하면 '홈 화면에 추가' 안내 / 설치한 앱(display-mode)으로 열리면 버튼·설정 줄 없음
+  const install = await (async () => {
+    const r = {};
+    for (const app of [false, true]) {
+      const page = await openPage({ width: 390, height: 844, scale: 1, phone: true });
+      if (app) await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `const mm = window.matchMedia.bind(window); window.matchMedia = (q) => (/display-mode/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : mm(q));` });
+      const shownSel = (sel) => page.evaluate(`(() => { const e = document.querySelector('${sel}'); return !!e && !e.closest('[hidden]') && e.getBoundingClientRect().width > 0; })()`);
+      try {
+        await page.navigate(BASE);
+        await sleep(300);
+        await page.evaluate(`localStorage.clear(); localStorage.setItem('ld.progress.v2', JSON.stringify({ tutorialDone: true, profileSet: true })); localStorage.setItem('ld.fsHint.v1', '1'); 1`);
+        await page.navigate(BASE);
+        await waitFor(page, `document.documentElement.dataset.screen === 'home' && !document.getElementById('splash')`, 20000);
+        await sleep(300);
+        await page.evaluate(`(() => { window.__p = 0; const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.__p++; return Promise.resolve(); }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); dispatchEvent(e); return 1; })()`);
+        await sleep(300);
+        const k = app ? 'app' : 'browser';
+        r[k] = { btn: await shownSel('.home__install') };
+        if (!app) {
+          await page.evaluate(`document.querySelector('.home__install').click(), 1`);
+          await sleep(300);
+          r[k].prompts = await page.evaluate('window.__p');
+          await page.evaluate(`dispatchEvent(new Event('appinstalled')), 1`);
+          await sleep(300);
+          r[k].note = await shownSel('.home__install-note');
+          r[k].btnAfter = await shownSel('.home__install');
+        }
+        await page.evaluate(`document.querySelector('.home__settings').click(), 1`);
+        await sleep(300);
+        r[k].row = await shownSel('.settings__install');
+        r[k].errs = errorsOf(page).slice(0, 3);
+      } finally {
+        page.close();
+      }
+    }
+    return r;
+  })();
+  record(
+    "I28 앱으로 설치(2026-12-01) — 브라우저 + 크롬 설치 요청 = 홈 오른쪽 위 버튼 → 설치 창 → '홈 화면에 추가' 안내 · 설치한 앱으로 열리면 버튼·설정 줄 없음",
+    install.browser?.btn && install.browser.prompts === 1 && install.browser.note && !install.browser.btnAfter && install.browser.row && !install.app?.btn && !install.app?.row && !install.browser.errs.length && !install.app.errs.length,
+    install,
+  );
   record('I 런 점검 중 콘솔 오류', flow.errs.length + parade.errs.length === 0, [...flow.errs, ...parade.errs]);
 }
 

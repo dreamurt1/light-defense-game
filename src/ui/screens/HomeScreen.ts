@@ -21,6 +21,8 @@ import { IDLE_SWAP_MS, withRo } from '../../systems/showcase';
 import { isShowcase, recordStore } from '../showcase';
 import { rollProfile } from '../profile';
 import { NewsBand } from '../NewsBand';
+import { canInstall, installedJustNow, promptInstall } from '../install';
+import { INSTALL_TEXT } from '../../systems/installGuide';
 import { GameData } from '../../data';
 import { startTutorial } from '../Story';
 import { openTestSheet } from '../TestSheet';
@@ -54,6 +56,9 @@ export class HomeScreen {
   private readonly startLabel = h('span', {}, '밤 나들이 시작');
   private readonly guestBtn: HTMLButtonElement;
   private readonly news = new NewsBand();
+  /** 앱으로 설치 (2026-12-01 라이언 — 브라우저이고 크롬 설치 요청이 있을 때만, 오른쪽 위) */
+  private readonly installBtn: HTMLButtonElement;
+  private readonly installNote: HTMLElement;
   /** 마지막 입력 시각 (쇼케이스 3분 손님 바꾸기) */
   private lastInput = Date.now();
 
@@ -69,6 +74,16 @@ export class HomeScreen {
       else startTutorial();
     };
     start.addEventListener('click', go);
+    this.installBtn = h('button', { class: 'pill pill--ghost home__install', type: 'button' }, INSTALL_TEXT.button) as HTMLButtonElement;
+    this.installBtn.addEventListener('click', () => void promptInstall());
+    const noteClose = h('button', { class: 'home__install-close', type: 'button', 'aria-label': '닫기' }, '✕');
+    this.installNote = h('div', { class: 'home__install-note', role: 'status' }, h('span', {}, INSTALL_TEXT.done), noteClose);
+    this.installNote.hidden = true;
+    noteClose.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.installNote.hidden = true;
+    });
+    bus.on('ui:install', () => this.renderInstall());
     // 쇼케이스: 새 손님 = 짝을 새로 뽑고 바로 시작
     this.guestBtn = h('button', { class: 'pill pill--ghost home__guest', type: 'button' }, '새 손님이에요') as HTMLButtonElement;
     this.guestBtn.addEventListener('click', () => {
@@ -120,6 +135,8 @@ export class HomeScreen {
         this.guestBtn,
       ),
       this.news.el,
+      this.installBtn,
+      this.installNote,
       (() => {
         const profile = h('button', { class: 'profile', type: 'button', 'aria-label': '프로필 사진 고르기' }, this.avatar, h('span', { class: 'profile__text' }, this.name, this.best));
         profile.addEventListener('click', () => openAvatarPicker());
@@ -141,6 +158,15 @@ export class HomeScreen {
     }, 5000);
   }
 
+  /** 앱으로 설치 버튼: 브라우저 + 크롬 설치 요청이 있고 쇼케이스가 아닐 때만, 설치 직후에는 '홈 화면에 추가' 안내 띠 */
+  private renderInstall(): void {
+    this.installBtn.hidden = !canInstall() || isShowcase();
+    if (installedJustNow() && this.installNote.dataset.shown !== '1') {
+      this.installNote.dataset.shown = '1';
+      this.installNote.hidden = false;
+    }
+  }
+
   /** 다음 손님: 이름·사진 짝을 새로 + 이어서 하기 저장을 지움 */
   private nextGuest(): void {
     rollProfile();
@@ -158,6 +184,7 @@ export class HomeScreen {
     this.guestBtn.hidden = !showcase;
     this.el.classList.toggle('is-showcase', showcase);
     this.news.show();
+    this.renderInstall();
     this.renderAvatar();
     const saved = Progress.tutorialDone ? savedRun() : null;
     this.continueBtn.hidden = !saved;

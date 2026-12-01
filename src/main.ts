@@ -26,11 +26,14 @@ import { installGlobalErrorLog } from './core/errorLog';
 import { installContextGuard, installDebugOverlay } from './ui/healthGuard';
 import { installPerfGuard } from './core/perfGuard';
 import { applyEntryQuery } from './ui/showcase';
+import { installAppPrompt } from './ui/install';
 
 // 처리되지 않은 오류도 남긴다(휴대폰에서만 나는 멈춤을 ?debug로 보기, 2026-11-20)
 installGlobalErrorLog();
 // 쇼케이스 숨은 스위치(?showcase=1·0)·집에서 연 QR(?name·avatar)을 읽고 주소에서 지운다 (2026-12-01 — 뒤로가기 기록보다 먼저)
 applyEntryQuery();
+// 브라우저로 들어왔을 때만 '앱으로 설치' (2026-12-01 라이언 — 설치한 앱은 크롬 전체 화면 안내가 안 뜸)
+installAppPrompt();
 // 스플래시는 index.html에 이미 보이고 있다: 불러오기 진행을 받을 준비를 게임보다 먼저
 runSplash();
 // 화면 방식(세로·가로)을 게임·UI보다 먼저 정한다

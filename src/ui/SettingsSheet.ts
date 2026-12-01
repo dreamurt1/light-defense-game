@@ -17,6 +17,8 @@ import { h } from './dom';
 import { openStory } from './Story';
 import { isTouchDevice, lockOrientation, refreshLayout } from './layout';
 import { isAppMode, toggleFullscreen } from './fullscreen';
+import { currentGuide, currentInstallState, installedJustNow, promptInstall } from './install';
+import { INSTALL_TEXT } from '../systems/installGuide';
 import { OperatorPanel } from './OperatorPanel';
 import { OPERATOR_HOLD_MS } from '../systems/showcase';
 
@@ -60,6 +62,11 @@ export class SettingsSheet {
   private readonly helpLine = h('span', {}, '왼쪽으로 걷고, 오른쪽으로 겨눠요');
   private readonly nickname: HTMLInputElement;
   private readonly panel: HTMLElement;
+  /** 앱으로 설치 줄 (2026-12-01 — 브라우저로 들어왔을 때만) */
+  private readonly installRow: HTMLElement;
+  private readonly installNote = h('p', { class: 'settings__install-note', role: 'status', 'aria-live': 'polite' });
+  private installAsked = false;
+  private installBtn!: HTMLButtonElement;
   /** 운영자 칸 (2026-12-01 — 쇼케이스가 켜져 있거나 버전 글자를 2초 누르면) */
   private readonly operator = new OperatorPanel();
 
@@ -163,12 +170,23 @@ export class SettingsSheet {
         }),
       ),
     );
+    // 앱으로 설치 (2026-12-01 라이언): 설치한 앱으로 열면 크롬 '전체 화면을 종료하려면…' 안내가 안 뜬다 — 브라우저일 때만 이 줄
+    const installBtn = h('button', { class: 'pill pill--secondary settings__install-btn', type: 'button' }, INSTALL_TEXT.button) as HTMLButtonElement;
+    this.installBtn = installBtn;
+    installBtn.addEventListener('click', () => {
+      this.installAsked = true;
+      if (currentInstallState() === 'ready') void promptInstall().then(() => this.renderInstall());
+      else this.renderInstall();
+    });
+    this.installRow = h('div', { class: 'settings__install' }, h('div', { class: 'settings__row' }, h('span', { class: 'settings__install-lead' }, INSTALL_TEXT.lead), installBtn), this.installNote);
+    bus.on('ui:install', () => this.renderInstall());
     const screenRows = [
       // 휴대폰은 기기를 돌리면 바뀌므로 PC에서만
       h('div', { class: 'settings__row' }, h('span', {}, '스틱 좌우 바꾸기'), this.swapSticks),
       isTouchDevice() ? phoneRow : h('div', { class: 'settings__row' }, h('span', {}, '가로 화면'), this.landscape),
       // 설치한 앱으로 열렸으면 이미 전체 화면이라 이 줄을 숨김(켜고 끌 때마다 크롬 안내가 뜨지 않게 — 2026-12-01)
       document.fullscreenEnabled && !isAppMode() ? h('div', { class: 'settings__row' }, h('span', {}, '전체 화면'), this.fullscreen) : null,
+      this.installRow,
     ].filter((r): r is HTMLDivElement => r !== null);
 
     const close = h('button', { class: 'pill pill--primary', type: 'button' }, '닫기');
@@ -227,7 +245,19 @@ export class SettingsSheet {
     this.render();
   }
 
+  /** 앱으로 설치 줄: 앱이면 숨김, 안내는 설치 직후·버튼을 눌렀는데 크롬 설치 창이 없을 때 */
+  private renderInstall(): void {
+    const state = currentInstallState();
+    this.installRow.hidden = state === 'app';
+    const guide = currentGuide();
+    this.installNote.textContent = state === 'ready' && !guide ? '' : this.installAsked || guide === INSTALL_TEXT.done ? guide : '';
+    this.installNote.hidden = !this.installNote.textContent;
+    // 방금 설치했으면 버튼 대신 '홈 화면에 추가' 안내만
+    this.installBtn.hidden = installedJustNow();
+  }
+
   private render(): void {
+    this.renderInstall();
     for (const { id } of TOGGLES) this.switches[id].setAttribute('aria-checked', String(this.data[id]));
     for (const s of this.sliders) {
       s.el.value = String(Math.round(this.data[s.key] * 100));
@@ -279,6 +309,7 @@ export class SettingsSheet {
     if (!open) {
       this.disarmReset();
       this.operator.onClose();
+      this.installAsked = false;
     }
     if (open) {
       this.render();
