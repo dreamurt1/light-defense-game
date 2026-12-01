@@ -34,6 +34,8 @@ export interface ProgressData {
   avatar?: AvatarRef;
   /** 첫 방문 프로필 창을 마쳤다 (2026-12-01 — ui/FirstProfileSheet.ts) */
   profileSet?: boolean;
+  /** 내 사진을 고르기 전 그림 (지우면 이리로) */
+  avatarBeforePhoto?: string;
   /** 내 기록 (2026-12-01 — 1130-1703 §A.3 프로필 기록): 나들이 수 · 지킨 밤 · 노월을 진정시킨 런 · 완전 승리 밤 */
   runs?: number;
   nightsKept?: number;
@@ -169,8 +171,21 @@ export const Progress = {
   },
   /** 프로필 사진을 고른다 (2026-12-01 — 잠금 판정은 고르기 창이 함) */
   setAvatar(id: string): void {
-    if (data.avatar?.id === id) return;
+    if (data.avatar?.kind === 'preset' && data.avatar.id === id) return;
     data = { ...data, avatar: { kind: 'preset', id } };
+    save();
+  },
+  /** 내 사진을 고른다 (128px JPEG data URL — ui/photo.ts, 이 기기에만) */
+  setPhoto(dataUrl: string): void {
+    const before = data.avatar?.kind === 'preset' ? data.avatar.id : data.avatarBeforePhoto;
+    data = { ...data, avatar: { kind: 'photo', dataUrl }, avatarBeforePhoto: before };
+    save();
+  },
+  /** 내 사진을 지우고 그 전 그림(없으면 고른 등불지기 얼굴)으로 */
+  clearPhoto(): void {
+    if (data.avatar?.kind !== 'photo') return;
+    const before = data.avatarBeforePhoto;
+    data = { ...data, avatar: before ? { kind: 'preset', id: before } : undefined };
     save();
   },
   /** 첫 방문 프로필 창을 마침 (2026-12-01) */

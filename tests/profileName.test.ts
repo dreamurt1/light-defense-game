@@ -3,6 +3,7 @@ import { DEFAULT_NICKNAME } from '../src/core/RunState';
 import { NICKNAME_MAX, cleanNickname } from '../src/core/Settings';
 import { GameData } from '../src/data';
 import { allPairs, cleanName, matchNameToAvatar, NAME_MAX, needsFirstProfile, randomNameAnimal, rollNameFor, rollPair } from '../src/systems/profileName';
+import { recentNamesToday } from '../src/systems/records';
 
 // 2026-12-01 09:18 라이언 — 기획 order-first-visit-profile-26-1201
 const MODS = GameData.names;
@@ -80,3 +81,23 @@ describe('첫 방문 창을 띄울지 (옛 저장은 한 번)', () => {
     expect(needsFirstProfile({ nickname: DEFAULT_NICKNAME, profileSet: true }, DEFAULT_NICKNAME)).toBe(false);
   });
 });
+
+describe('쇼케이스: 오늘 남긴 이름 최근 5개 피하기 (가능하면 — 2026-12-07부터)', () => {
+  const MODS = ['책읽는', '낮잠자는', '별보는'];
+  const ANIMALS = [{ id: 'fox', word: '여우' }, { id: 'deer', word: '사슴' }];
+
+  it('뽑힌 자리가 피할 이름이면 다음 짝으로, 모두 피할 이름이면 처음 자리', () => {
+    expect(rollPair(MODS, ANIMALS, 0, null, ['책읽는 여우', '책읽는 사슴']).name).toBe('낮잠자는 여우');
+    const all = allPairs(MODS, ANIMALS).map((p) => p.name);
+    expect(rollPair(MODS, ANIMALS, 0, null, all).name).toBe('책읽는 여우');
+    expect(rollNameFor(MODS, ANIMALS[1], 0, '책읽는 사슴', ['낮잠자는 사슴']).valueOf()).toBe('별보는 사슴');
+  });
+
+  it('오늘 남긴 이름 중 최근 5개 (같은 이름은 한 번, 어제 것은 빼고)', () => {
+    const now = new Date(2026, 11, 7, 15);
+    const at = (h: number, name: string, day = 7) => ({ recordId: name + h, deviceId: 'd', name, avatar: { kind: 'preset' as const, id: 'fox' }, badges: [], score: 1, night: 0, path: 'mixed' as const, survivedSec: 1, ts: new Date(2026, 11, day, h).getTime(), clientVersion: 't' });
+    const rows = [at(9, 'a'), at(10, 'b'), at(11, 'a'), at(12, 'c'), at(13, 'd'), at(14, 'e'), at(14, 'f'), at(23, 'old', 6)];
+    expect(recentNamesToday(rows, now, 5)).toEqual(['e', 'f', 'd', 'c', 'a']);
+  });
+});
+

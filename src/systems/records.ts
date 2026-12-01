@@ -61,6 +61,17 @@ export function todayRows(rows: readonly RecordRow[], now: Date): RecordRow[] {
   return sortRecords(rows.filter((r) => r.ts >= from));
 }
 
+/** 오늘 남긴 이름 중 최근 n개 (같은 이름은 한 번) — 쇼케이스 이름 뽑기에서 피함 */
+export function recentNamesToday(rows: readonly RecordRow[], now: Date, n = 5): string[] {
+  const from = startOfDay(now);
+  const out: string[] = [];
+  for (const r of [...rows].filter((x) => x.ts >= from).sort((a, b) => b.ts - a.ts)) {
+    if (!out.includes(r.name)) out.push(r.name);
+    if (out.length >= n) break;
+  }
+  return out;
+}
+
 /** 줄 수 제한: 정렬해 위에서 cap줄 */
 export function capRecords(rows: readonly RecordRow[], cap: number): RecordRow[] {
   return sortRecords(rows).slice(0, Math.max(0, cap));

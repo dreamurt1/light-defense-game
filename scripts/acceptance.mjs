@@ -8,6 +8,7 @@
 import { writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { openPage, sleep } from './lib/chrome.mjs';
+import { join } from 'node:path';
 
 const BASE = process.env.LD_BASE ?? 'http://localhost:5173/'; // 다른 포트의 dev 서버면 LD_BASE=http://localhost:5174/
 const LIVE = 'https://light-defense-game.web.app/';
@@ -925,6 +926,42 @@ if (!skipLong) {
       showcase.rankTab === '오늘' && showcase.operator && showcase.off.start === '밤 나들이 시작' && !showcase.off.guest && !showcase.off.operator &&
       !showcase.normal.prompt && showcase.normal.added === 1 && !showcase.normal.qr && showcase.errs.length === 0,
     showcase,
+  );
+  // I27 프로필 창 (2026-12-01 — 기획 1130-1703 §A): 홈 프로필 칸 → 제목 '프로필' · 내 기록 · 최근 기록 · 지난 밤들 보기 → 내 사진 올리기 = 128px JPEG 20KB 이하 → 홈 칸에 그 사진 → 지우기 = 그 전 그림
+  const profile = await (async () => {
+    const page = await openPage({ width: 390, height: 844, scale: 1, phone: true });
+    const r = {};
+    try {
+      await page.navigate(BASE);
+      await sleep(300);
+      await page.evaluate(`localStorage.clear(); localStorage.setItem('ld.settings.v1', JSON.stringify({ nickname: '별보는 여우' })); localStorage.setItem('ld.progress.v2', JSON.stringify({ tutorialDone: true, profileSet: true, avatar: { kind: 'preset', id: 'fox' }, runs: 2, nightsKept: 3 })); 1`);
+      await page.navigate(BASE);
+      await waitFor(page, `document.documentElement.dataset.screen === 'home' && !document.getElementById('splash')`, 20000);
+      await sleep(400);
+      await page.evaluate(`document.querySelector('.profile').click(), 1`);
+      await sleep(400);
+      r.title = await text(page, '#avatar-title');
+      r.items = await page.evaluate(`document.querySelectorAll('.my-records__item').length`);
+      r.more = await page.evaluate(`!!document.querySelector('.my-records__more') && !document.querySelector('.my-records').hidden`);
+      const doc = await page.send('DOM.getDocument', {});
+      const q = await page.send('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector: '.avatar-sheet__photo input[type=file]' });
+      await page.send('DOM.setFileInputFiles', { nodeId: q.result.nodeId, files: [join(process.cwd(), 'public', 'assets', 'backgrounds', 'home-thumb.webp')] });
+      await waitFor(page, `JSON.parse(localStorage.getItem('ld.progress.v2')).avatar?.kind === 'photo'`, 8000);
+      await sleep(300);
+      r.photo = await page.evaluate(`(() => { const u = JSON.parse(localStorage.getItem('ld.progress.v2')).avatar.dataUrl; return { jpeg: u.startsWith('data:image/jpeg'), bytes: Math.floor(u.split(',')[1].length * 3 / 4), chip: document.querySelector('.profile__avatar').src === u }; })()`);
+      await page.evaluate(`document.querySelector('.avatar-sheet__photo-clear').click(), 1`);
+      await sleep(300);
+      r.cleared = await page.evaluate(`JSON.parse(localStorage.getItem('ld.progress.v2')).avatar`);
+      r.errs = errorsOf(page).slice(0, 3);
+    } finally {
+      page.close();
+    }
+    return r;
+  })();
+  record(
+    "I27 프로필 창(2026-12-01) — 제목 '프로필' · 내 기록 8칸 · 지난 밤들 보기 · 내 사진 = 128px JPEG 20KB 이하·홈 칸에 보임 · 지우기 = 그 전 그림",
+    profile.title === '프로필' && profile.items === 8 && profile.more && profile.photo?.jpeg && profile.photo.bytes <= 20480 && profile.photo.chip && profile.cleared?.id === 'fox' && profile.errs.length === 0,
+    profile,
   );
   record('I 런 점검 중 콘솔 오류', flow.errs.length + parade.errs.length === 0, [...flow.errs, ...parade.errs]);
 }

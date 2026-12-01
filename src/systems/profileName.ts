@@ -3,6 +3,7 @@
 //  - 꾸밈말 30 × 게스트 동물 10 = 300, 고르게 뽑고 '다시 뽑기'는 바로 앞과 같은 짝을 다시 주지 않는다
 //  - 이름은 10자까지, 앞뒤 빈칸을 지우고 비우면 다시 뽑는다
 //  - 무작위 이름을 쓰는 중에 다른 게스트 동물 사진을 고르면 이름의 동물 낱말도 그 동물로 (짝이 어긋나지 않게)
+//  - 쇼케이스 기기는 오늘 남긴 이름 중 최근 5개도 피한다(가능하면 — 기획 §A 'avoid the last 5 names saved today', 2026-12-07 쇼케이스부터 — 라이언 12-01 공지)
 
 export const NAME_MAX = 10;
 
@@ -21,19 +22,29 @@ export function allPairs(modifiers: readonly string[], animals: readonly GuestAn
   return modifiers.flatMap((m) => animals.map((a) => ({ name: `${m} ${a.word}`, avatarId: a.id })));
 }
 
-/** 고르게 하나 — roll = [0, 1). 바로 앞(lastName)과 같으면 다음 짝으로 */
-export function rollPair(modifiers: readonly string[], animals: readonly GuestAnimal[], roll: number, lastName: string | null = null): ProfilePair {
+/** 뽑은 자리에서 피할 이름이면 다음으로 (한 바퀴 돌아도 없으면 처음 자리) */
+function skipAvoided(start: number, n: number, nameAt: (i: number) => string, avoid: ReadonlySet<string>): number {
+  for (let k = 0; k < n; k++) {
+    const i = (start + k) % n;
+    if (!avoid.has(nameAt(i))) return i;
+  }
+  return start;
+}
+
+/** 고르게 하나 — roll = [0, 1). 바로 앞(lastName)·피할 이름(avoid — 쇼케이스 오늘 최근 5개)과 같으면 다음 짝으로 */
+export function rollPair(modifiers: readonly string[], animals: readonly GuestAnimal[], roll: number, lastName: string | null = null, avoid: readonly string[] = []): ProfilePair {
   const pairs = allPairs(modifiers, animals);
-  let i = Math.min(pairs.length - 1, Math.floor(Math.max(0, roll) * pairs.length));
-  if (pairs[i].name === lastName) i = (i + 1) % pairs.length;
-  return pairs[i];
+  const start = Math.min(pairs.length - 1, Math.floor(Math.max(0, roll) * pairs.length));
+  const skip = new Set([...avoid, ...(lastName === null ? [] : [lastName])]);
+  return pairs[skipAvoided(start, pairs.length, (i) => pairs[i].name, skip)];
 }
 
 /** 이 동물로 무작위 이름 하나 (사진은 그대로, 이름만 다시 뽑을 때) */
-export function rollNameFor(modifiers: readonly string[], animal: GuestAnimal, roll: number, lastName: string | null = null): string {
-  let i = Math.min(modifiers.length - 1, Math.floor(Math.max(0, roll) * modifiers.length));
-  if (`${modifiers[i]} ${animal.word}` === lastName) i = (i + 1) % modifiers.length;
-  return `${modifiers[i]} ${animal.word}`;
+export function rollNameFor(modifiers: readonly string[], animal: GuestAnimal, roll: number, lastName: string | null = null, avoid: readonly string[] = []): string {
+  const start = Math.min(modifiers.length - 1, Math.floor(Math.max(0, roll) * modifiers.length));
+  const nameAt = (i: number) => `${modifiers[i]} ${animal.word}`;
+  const skip = new Set([...avoid, ...(lastName === null ? [] : [lastName])]);
+  return nameAt(skipAvoided(start, modifiers.length, nameAt, skip));
 }
 
 /** 이름 정리: 앞뒤 빈칸을 지우고 10자까지 — 비면 null(다시 뽑기) */

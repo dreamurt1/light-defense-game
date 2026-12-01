@@ -57,7 +57,10 @@ describe('저장 모양과 보일 그림', () => {
     expect(normalizeAvatar({ kind: 'preset', id: 'fox' }, defs)).toEqual({ kind: 'preset', id: 'fox' });
     expect(normalizeAvatar('owl', defs)).toEqual({ kind: 'preset', id: 'owl' });
     expect(normalizeAvatar({ kind: 'preset', id: 'baru' }, defs)).toBeNull(); // 폐지된 옛 이름
-    expect(normalizeAvatar({ kind: 'photo', dataUrl: 'x' }, defs)).toBeNull(); // '내 사진'은 다음 단계
+    expect(normalizeAvatar({ kind: 'photo', dataUrl: 'x' }, defs)).toBeNull(); // 그림 data URL이 아님
+    expect(normalizeAvatar({ kind: 'photo', dataUrl: 'data:image/jpeg;base64,AAAA' }, defs)).toEqual({ kind: 'photo', dataUrl: 'data:image/jpeg;base64,AAAA' });
+    expect(resolveAvatarId({ kind: 'photo', dataUrl: 'data:image/jpeg;base64,AAAA' }, none, 'lumi', defs)).toBe('photo');
+    expect(normalizeAvatar({ kind: 'photo', dataUrl: 'data:image/jpeg;base64,' + 'A'.repeat(50_000) }, defs)).toBeNull(); // 20KB 한도를 크게 넘음
     expect(normalizeAvatar(undefined, defs)).toBeNull();
     expect(normalizeAvatar(42, defs)).toBeNull();
   });

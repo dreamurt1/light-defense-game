@@ -9,6 +9,13 @@ import { loadSettings, saveSettings } from '../core/Settings';
 import { GameData } from '../data';
 import { cleanName, matchNameToAvatar, needsFirstProfile, rollNameFor, rollPair, type GuestAnimal } from '../systems/profileName';
 import { currentAvatarId } from './AvatarPicker';
+import { recentNamesToday } from '../systems/records';
+import { isShowcase, recordStore } from './showcase';
+
+/** 쇼케이스 기기: 오늘 남긴 이름 중 최근 5개는 피한다(가능하면) */
+function avoidNames(): string[] {
+  return isShowcase() ? recentNamesToday(recordStore().all(), new Date(), 5) : [];
+}
 
 const roll = (): number => new Rng(makeSeed()).next();
 
@@ -30,19 +37,22 @@ export function setName(input: string): string {
 /** 사진은 그대로 두고 이름만 새로: 게스트 동물 사진이면 그 동물로, 아니면 아무 짝의 이름 */
 export function rollName(): string {
   const animal = guestAnimals().find((a) => a.id === currentAvatarId());
-  return animal ? rollNameFor(GameData.names, animal, roll(), RunState.nickname) : rollPair(GameData.names, guestAnimals(), roll(), RunState.nickname).name;
+  const avoid = avoidNames();
+  return animal ? rollNameFor(GameData.names, animal, roll(), RunState.nickname, avoid) : rollPair(GameData.names, guestAnimals(), roll(), RunState.nickname, avoid).name;
 }
 
 /** 이름 + 사진을 함께 새로 (다시 뽑기) */
 export function rollProfile(): void {
-  const pair = rollPair(GameData.names, guestAnimals(), roll(), RunState.nickname);
+  const pair = rollPair(GameData.names, guestAnimals(), roll(), RunState.nickname, avoidNames());
   Progress.setAvatar(pair.avatarId);
   setName(pair.name);
 }
 
-/** 프로필 창의 주사위: 게스트 동물(또는 아직 안 고름)이면 짝을 통째로, 루미·주민 같은 사진이면 이름만 */
+/** 프로필 창의 주사위: 게스트 동물(또는 아직 안 고름)이면 짝을 통째로, 루미·주민·내 사진이면 이름만 */
 export function rollFromProfile(): void {
-  const avatar = Progress.data.avatar?.id;
+  const a = Progress.data.avatar;
+  if (a?.kind === 'photo') return void setName(rollName());
+  const avatar = a?.id;
   if (!avatar || guestAnimals().some((a) => a.id === avatar)) rollProfile();
   else setName(rollName());
 }

@@ -15,7 +15,9 @@ import type { RunSummary } from '../systems/nightRun';
 import { PATH_TITLE, pathLine } from './runText';
 import { pathIconName, withIcon } from './v3Icons';
 import type { Ranking } from '../services/Ranking';
-import { currentAvatarId } from './AvatarPicker';
+import { currentAvatarId, currentPhotoUrl } from './AvatarPicker';
+import { PHOTO_ID } from '../systems/avatars';
+import { photoThumb } from './photo';
 import type { RecordPrompt } from './RecordPrompt';
 import { qrBlock } from './qr';
 import { guestIds, isShowcase } from './showcase';
@@ -352,9 +354,13 @@ export class ResultSheet {
     const s = this.summary;
     if (!s || this.save.disabled) return;
     this.save.disabled = true;
+    const id = currentAvatarId();
+    const photoUrl = id === PHOTO_ID ? currentPhotoUrl() : undefined;
+    const thumb = photoUrl ? await photoThumb(photoUrl) : undefined;
     const r = await this.ranking.submit({
       name: RunState.nickname,
-      avatar: { kind: 'preset', id: currentAvatarId() },
+      avatar: thumb ? { kind: 'photo' } : { kind: 'preset', id: id === PHOTO_ID ? RunState.characterId : id },
+      ...(thumb ? { photo: thumb } : {}),
       badges: s.badges,
       score: s.score,
       night: s.nights,

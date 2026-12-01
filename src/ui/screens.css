@@ -3245,3 +3245,176 @@ button.profile:focus-visible {
 :root[data-layout='landscape'] .rank-qr .qr__art {
   width: max(84px, calc(var(--u) * 100));
 }
+
+/* ---------- 프로필 창 '내 기록' · 최근 기록 · 내 사진 (2026-12-01 — 기획 1130-1703 §A) ---------- */
+.my-records[hidden],
+.avatar-sheet__photo[hidden] {
+  display: none;
+}
+
+.my-records__stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 calc(var(--u) * 16);
+  margin: 0;
+}
+
+.my-records__stats[hidden] {
+  display: none;
+}
+
+.my-records__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: max(34px, calc(var(--u) * 40));
+  border-bottom: 1px solid var(--hairline);
+}
+
+.my-records__item dt {
+  font-family: var(--font-text, inherit);
+  font-size: max(13px, calc(var(--u) * 14));
+  color: var(--paper-soft);
+}
+
+.my-records__item dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-family: var(--font-ui, inherit);
+  font-size: max(14px, calc(var(--u) * 16));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.my-records__item dd .v3-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.my-records__face {
+  width: max(20px, calc(var(--u) * 22));
+  height: max(20px, calc(var(--u) * 22));
+  border-radius: 50%;
+  background: var(--dusk);
+  object-fit: cover;
+}
+
+.my-records__sun {
+  display: inline-grid;
+  width: max(18px, calc(var(--u) * 20));
+  height: max(18px, calc(var(--u) * 20));
+  color: var(--dawn);
+}
+
+.my-records__sun svg {
+  width: 100%;
+  height: 100%;
+}
+
+.my-records__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.my-records__row {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto auto;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  min-height: 40px;
+  padding: 0 calc(var(--u) * 12);
+  border: 1px solid var(--hairline);
+  border-radius: calc(var(--u) * 12);
+  background: #1d1f3d;
+  font-size: max(13px, calc(var(--u) * 15));
+  font-variant-numeric: tabular-nums;
+}
+
+.my-records__date,
+.my-records__night {
+  color: var(--paper-soft);
+}
+
+.my-records__score {
+  font-weight: 800;
+  text-align: right;
+}
+
+.my-records__badges {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.my-records__empty {
+  padding: 8px 0;
+  text-align: center;
+  color: var(--ash);
+  font-size: max(13px, calc(var(--u) * 15));
+}
+
+.my-records__more {
+  justify-self: center;
+  min-height: 44px;
+  margin: calc(var(--u) * 10) auto 0;
+  font-size: max(14px, calc(var(--u) * 16));
+}
+
+.my-records {
+  display: grid;
+}
+
+/* 내 사진 칸: 아직 없으면 + */
+.avatar-tile__plus {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  font-size: max(26px, calc(var(--u) * 34));
+  font-weight: 300;
+  color: var(--paper-soft);
+}
+
+.avatar-tile--photo.is-empty .avatar-tile__plus {
+  display: grid;
+}
+
+.avatar-tile--photo.is-empty img {
+  visibility: hidden;
+}
+
+.avatar-sheet__photo-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: calc(var(--u) * 8) 0 0;
+  font-size: max(13px, calc(var(--u) * 14));
+  color: var(--paper-soft);
+}
+
+.avatar-sheet__photo-note[hidden] {
+  display: none;
+}
+
+.avatar-sheet__photo-clear {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--paper) 28%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  font-size: max(13px, calc(var(--u) * 14));
+  cursor: pointer;
+}
+
+:root[data-layout='landscape'] .my-records__stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
