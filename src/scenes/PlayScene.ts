@@ -188,7 +188,10 @@ export class PlayScene extends Phaser.Scene {
     this.hits = new Hits({ fx, keeper, lp, rules, score, combo, sources, boss, igniteMultiplier: traitOf(keeperDef).ignite, emitScore: (g) => this.night.emitScore(score.total, g), powerMultiplier: () => this.night.effects.lightPower });
     // 빛 레벨이 오르면 최대 LP·도토 아이템 배율을 바로 (사거리·위력·이동은 매 프레임 읽음)
     this.night.onGrowth = () => {
+      // 늘어난 최대 LP만큼 지금 LP도 채운다 — 가득일 때 레벨이 오르면 LP 비율이 내려가 사거리·위력이 잠깐 줄던 것(2026-12-02 점검)
+      const gain = this.night.effects.lpMax - this.lp.bonusMax;
       this.lp.bonusMax = this.night.effects.lpMax;
+      if (gain > 0) this.lp.restore(gain);
       this.items.boost = traitOf(keeperDef).itemEffect * this.night.effects.itemEffect;
     };
     this.stage.setTheme(sd.theme);

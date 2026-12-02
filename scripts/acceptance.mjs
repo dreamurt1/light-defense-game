@@ -1023,9 +1023,12 @@ if (!skipLong) {
       const now = Date.now();
       const rows = ['좋은 이름', '나쁜 이름'].map((n, i) => ({ recordId: 'r' + i, deviceId: 'd', name: n, avatar: { kind: 'preset', id: 'fox' }, badges: [], score: 900 - i * 100, night: 2, path: 'mixed', survivedSec: 60, ts: now - i * 1000, clientVersion: 't' }));
       await page.evaluate(`localStorage.clear(); localStorage.setItem('ld.progress.v2', JSON.stringify({ tutorialDone: true, profileSet: true, avatar: { kind: 'preset', id: 'fox' }, bestNight: 3 })); localStorage.setItem('ld.settings.v1', JSON.stringify({ nickname: '별보는 여우', showcase: true })); localStorage.setItem('ld.ranking.v5', ${JSON.stringify(JSON.stringify(rows))}); 1`);
+      // 저장된 런(밤 4) — 처음부터 다시 뒤 '이어서 하기'가 사라져야 함(2026-12-02 점검)
+      await page.evaluate(`(async () => { const { newRunData } = await import('/src/systems/nightRun.ts'); const { saveRun } = await import('/src/core/runSave.ts'); saveRun({ ...newRunData(7, 'lumi', 3), night: 4 }); return 1; })()`);
       await page.navigate(BASE);
       await waitFor(page, `document.documentElement.dataset.screen === 'home' && !document.getElementById('splash')`, 20000);
       await sleep(300);
+      r.continueBefore = await page.evaluate(`!document.querySelector('.home__continue').hidden`);
       await page.evaluate(`document.querySelector('.home__settings').click(), 1`);
       await sleep(400);
       r.listBefore = await page.evaluate(`document.querySelectorAll('.operator__row').length`);
@@ -1034,7 +1037,7 @@ if (!skipLong) {
       r.stored = await page.evaluate(`JSON.parse(localStorage.getItem('ld.ranking.v5')).map((x) => x.name)`);
       await page.evaluate(`(() => { const b = [...document.querySelectorAll('.settings__buttons .pill')].find((x) => x.textContent.includes('처음부터 다시')); b.click(); b.click(); return 1; })()`);
       await sleep(600);
-      r.reset = await page.evaluate(`JSON.stringify({ settings: !document.querySelector('.sheet--settings').hidden, first: !document.querySelector('.sheet--first-profile').hidden, name: document.querySelector('.first-profile__name').value, best: JSON.parse(localStorage.getItem('ld.progress.v2')).bestNight ?? 0 })`).then(JSON.parse);
+      r.reset = await page.evaluate(`JSON.stringify({ settings: !document.querySelector('.sheet--settings').hidden, first: !document.querySelector('.sheet--first-profile').hidden, name: document.querySelector('.first-profile__name').value, best: JSON.parse(localStorage.getItem('ld.progress.v2')).bestNight ?? 0, run: localStorage.getItem('ld.run.v1'), continue: !document.querySelector('.home__continue').hidden })`).then(JSON.parse);
       r.errs = errorsOf(page).slice(0, 3);
     } finally {
       page.close();
@@ -1042,8 +1045,8 @@ if (!skipLong) {
     return r;
   })();
   record(
-    "I29 운영자 줄 지우기·처음부터 다시(2026-12-01) — 오늘 순위에서 그 줄만 지움(두 번 눌러) · 처음부터 다시 = 진행 비우고 설정 닫고 새 짝으로 첫 방문 창",
-    opReset.listBefore === 2 && JSON.stringify(opReset.stored) === JSON.stringify(['좋은 이름']) && !opReset.reset.settings && opReset.reset.first && opReset.reset.name && opReset.reset.name !== '별보는 여우' && opReset.reset.best === 0 && opReset.errs.length === 0,
+    "I29 운영자 줄 지우기·처음부터 다시(2026-12-01) — 오늘 순위에서 그 줄만 지움(두 번 눌러) · 처음부터 다시 = 진행·이어서 하기 저장 비우고(홈의 '이어서 하기'도 사라짐) 설정 닫고 새 짝으로 첫 방문 창",
+    opReset.continueBefore === true && opReset.reset.run === null && opReset.reset.continue === false && opReset.listBefore === 2 && JSON.stringify(opReset.stored) === JSON.stringify(['좋은 이름']) && !opReset.reset.settings && opReset.reset.first && opReset.reset.name && opReset.reset.name !== '별보는 여우' && opReset.reset.best === 0 && opReset.errs.length === 0,
     opReset,
   );
   record('I 런 점검 중 콘솔 오류', flow.errs.length + parade.errs.length === 0, [...flow.errs, ...parade.errs]);

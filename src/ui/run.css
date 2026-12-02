@@ -525,7 +525,8 @@
   color: var(--mint);
 }
 
-.prep-card.is-short .prep-card__price {
+.prep-card.is-short .prep-card__price,
+.prep-card.is-full .prep-card__price {
   color: var(--ash);
 }
 

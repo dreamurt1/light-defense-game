@@ -103,6 +103,10 @@ describe('아침 상점', () => {
     // 부적 하나 더는 아침마다 다시 살 수 있다
     const charm = buyPrep(prep('extra_charm'), bought, 4);
     expect(canBuy(prep('extra_charm'), charm, 99)).toBe('ok');
+    // 하트가 가득이면 여분 하트는 '하트 가득' — 다른 준비물은 그대로 (2026-12-02)
+    expect(canBuy(prep('spare_heart'), { ...run, hearts: 4 }, 99, 4)).toBe('full');
+    expect(canBuy(prep('spare_heart'), { ...run, hearts: 3 }, 99, 4)).toBe('ok');
+    expect(canBuy(prep('lamp_oil'), { ...run, hearts: 4 }, 99, 4)).toBe('ok');
   });
   it('여분 하트는 사는 순간 +1 (최대 4)', () => {
     expect(buyPrep(prep('spare_heart'), newRunData(1, 'lumi', 3), 4).hearts).toBe(4);

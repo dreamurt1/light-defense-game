@@ -62,14 +62,42 @@ export function migrateProgressV1(old: { tutorialDone?: boolean; cleared?: strin
   };
 }
 
+/**
+ * 저장에서 읽은 값 다듬기 (순수, 테스트용으로 내보냄 — 2026-12-02 점검): 칸 하나가 깨져도 나중에 예외·NaN이 나지 않게.
+ * 목록 칸 = 글자만 남긴 배열, 수 칸 = 0 이상 유한수(아니면 0, 내 기록 수는 빼서 옛 저장처럼), 참/거짓 칸 = true일 때만. 그 밖의 칸은 그대로.
+ */
+export function sanitizeProgress(raw: unknown): ProgressData {
+  const o = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
+  const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+  const out = { ...EMPTY_PROGRESS, ...o } as ProgressData;
+  out.tutorialDone = o.tutorialDone === true;
+  out.demo = o.demo === true;
+  out.friends = strs(o.friends) as CharacterId[];
+  out.discovered = strs(o.discovered);
+  out.cosmetics = strs(o.cosmetics);
+  out.seenCuts = strs(o.seenCuts);
+  out.bestNight = ok(o.bestNight) ? o.bestNight : 0;
+  out.bestScore = ok(o.bestScore) ? o.bestScore : 0;
+  out.dust = ok(o.dust) ? o.dust : 0;
+  for (const k of ['runs', 'nightsKept', 'calms', 'completeWins'] as const) if (o[k] !== undefined && !ok(o[k])) delete out[k];
+  for (const k of ['photo', 'avatarBeforePhoto'] as const) if (o[k] !== undefined && typeof o[k] !== 'string') delete out[k];
+  return out;
+}
+
 function load(): ProgressData {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...EMPTY_PROGRESS, ...(JSON.parse(raw) as Partial<ProgressData>) };
+    if (raw) return sanitizeProgress(JSON.parse(raw));
     const old = localStorage.getItem(OLD_KEY);
     if (old) {
       const migrated = migrateProgressV1(JSON.parse(old) as Parameters<typeof migrateProgressV1>[0]);
-      localStorage.setItem(KEY, JSON.stringify(migrated));
+      // 옮긴 결과는 저장이 실패해도 이번 방문에 쓴다(2026-12-02 점검 — 전엔 저장 실패 때 빈 진행으로 시작)
+      try {
+        localStorage.setItem(KEY, JSON.stringify(migrated));
+      } catch {
+        // 이번 방문 동안만
+      }
       return migrated;
     }
   } catch {

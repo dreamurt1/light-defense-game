@@ -173,15 +173,16 @@ export class MorningSheet {
   }
 
   private prepCard(def: PrepDef, run: RunData): HTMLElement {
-    const state = canBuy(def, run, Progress.data.dust);
+    const state = canBuy(def, run, Progress.data.dust, GameData.game.run.maxHearts);
     const owned = state === 'owned';
-    const tag = owned ? '챙겼어요' : `별가루 ${def.price}`;
+    const full = state === 'full';
+    const tag = owned ? '챙겼어요' : full ? '하트 가득' : `별가루 ${def.price}`;
     const b = h(
       'button',
-      { class: `prep-card${state === 'owned' ? ' is-owned' : ''}${state === 'short' ? ' is-short' : ''}`, type: 'button', 'aria-label': `${def.name} — ${def.desc}, ${tag}` },
+      { class: `prep-card${state === 'owned' ? ' is-owned' : ''}${state === 'short' ? ' is-short' : ''}${full ? ' is-full' : ''}`, type: 'button', 'aria-label': `${def.name} — ${def.desc}, ${tag}` },
       h('span', { class: 'prep-card__icon' }, v3Icon(prepIconName(def.id), owned)),
       h('span', { class: 'prep-card__text' }, h('strong', {}, def.name), h('small', {}, def.desc)),
-      owned ? h('span', { class: 'prep-card__price' }, tag) : h('span', { class: 'prep-card__price' }, v3Icon('stardust'), String(def.price)),
+      owned || full ? h('span', { class: 'prep-card__price' }, tag) : h('span', { class: 'prep-card__price' }, v3Icon('stardust'), String(def.price)),
     );
     b.addEventListener('click', () => this.buy(def));
     return b;
@@ -191,8 +192,12 @@ export class MorningSheet {
   private buy(def: PrepDef): void {
     const run = RunState.run;
     if (!run || RunState.stageId !== NIGHT_STAGE || RunState.test) return;
-    const state = canBuy(def, run, Progress.data.dust);
+    const state = canBuy(def, run, Progress.data.dust, GameData.game.run.maxHearts);
     if (state === 'owned') return;
+    if (state === 'full') {
+      this.shopNote.textContent = '하트가 이미 가득해요';
+      return;
+    }
     if (state === 'short' || !Progress.spendDust(def.price)) {
       this.shopNote.textContent = '별가루가 부족해요';
       return;

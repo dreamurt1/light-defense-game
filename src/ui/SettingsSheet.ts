@@ -22,6 +22,7 @@ import { INSTALL_TEXT } from '../systems/installGuide';
 import { OperatorPanel } from './OperatorPanel';
 import { openFirstProfile } from './FirstProfileSheet';
 import { OPERATOR_HOLD_MS } from '../systems/showcase';
+import { clearRun } from '../core/runSave';
 
 type Toggle = 'bgm' | 'sfx' | 'vibration';
 
@@ -147,6 +148,8 @@ export class SettingsSheet {
       }
       this.disarmReset();
       // 처음부터 다시 (2026-12-01): 진행 + 이름·사진도 새로 — 설정창을 닫고 첫 방문 창(새 무작위 짝)을 연다. 지난 밤들 기록은 그대로(운영자 칸이 따로 지움)
+      // 이어서 하기 저장도 지운다(2026-12-02 점검 — 남아 있으면 홈에 '이어서 하기 (밤 n)'이 그대로 떠 옛 런으로 들어갔음)
+      clearRun();
       Progress.reset();
       this.toggle(false);
       openFirstProfile();
@@ -315,6 +318,8 @@ export class SettingsSheet {
       this.installAsked = false;
     }
     if (open) {
+      // 판 중(일시정지에서 연 설정)에는 '처음부터 다시'를 감춘다 — 하던 런 위에서 진행을 지우면 판과 첫 방문 창이 엉킴(2026-12-02 점검), 홈에서만
+      this.resetButton.hidden = document.documentElement.dataset.screen === 'play';
       this.render();
       this.operator.refresh();
       this.panel.focus({ preventScroll: true });

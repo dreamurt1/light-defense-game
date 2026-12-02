@@ -46,7 +46,8 @@ export function planEvent(stage: { tutorial?: boolean; endless?: boolean; eventM
   return { kind, atProgress: cfg.atMin + (cfg.atMax - cfg.atMin) * rand() };
 }
 
-/** 선물은 자비를 베푼 판에만 — 아니면 반딧불 무리로 바꾼다 */
-export function resolveKind(kind: RunEventKind, mercyCount: number): RunEventKind {
-  return kind === 'gift' && mercyCount < 1 ? 'fireflies' : kind;
+/** 선물은 자비를 베푼 판에만 — 아니면 반딧불 무리로 바꾼다. 그 밤에 반딧불 무리가 빠졌으면(넓히는 길) 길 잃은 주민 행렬로 (2026-12-02 점검 — 넓히는 길에도 반딧불이 나오던 것) */
+export function resolveKind(kind: RunEventKind, mercyCount: number, exclude: readonly RunEventKind[] = []): RunEventKind {
+  if (kind !== 'gift' || mercyCount >= 1) return kind;
+  return exclude.includes('fireflies') ? 'lostParade' : 'fireflies';
 }

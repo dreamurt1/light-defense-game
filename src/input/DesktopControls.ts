@@ -52,6 +52,9 @@ export class DesktopControls {
     });
 
     scene.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
+      // 잡고 있던 손가락이 뗀 신호 없이 사라졌으면(시스템 제스처·알림창에 빼앗긴 터치) 놓은 것으로 — 화면 누르기가 먹통으로 남지 않게(2026-12-02 점검)
+      // (같은 포인터가 다시 눌렸으면 = 앞의 뗌을 놓친 것)
+      if (this.id !== null && (p.id === this.id || !scene.input.manager.pointers.some((q) => q.id === this.id && q.isDown))) this.reset();
       if (this.id !== null) return;
       // 마우스는 왼쪽(주) 버튼만 — 터치패드 탭은 누름 정보가 0으로 올 때가 있어 button도 본다
       if (!p.wasTouch && !(p.leftButtonDown() || p.button === 0)) return;

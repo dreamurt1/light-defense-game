@@ -89,17 +89,29 @@ export function installShowcaseWakeLock(): void {
   const nav = navigator as Navigator & { wakeLock?: { request(type: 'screen'): Promise<Sentinel> } };
   if (!nav.wakeLock) return;
   let lock: Sentinel | null = null;
+  // 요청 중에는 또 요청하지 않는다(연달아 누르면 잠금이 여러 개 잡혀 끄지 못하던 것, 2026-12-02 점검)
+  let pending = false;
   const want = (): boolean => readOn() && document.visibilityState === 'visible';
   const sync = (): void => {
-    if (want() && !lock) {
+    if (want() && !lock && !pending) {
+      pending = true;
       nav.wakeLock
         ?.request('screen')
         .then((s) => {
           lock = s;
-          s.addEventListener('release', () => (lock = null));
-          if (!want()) void s.release();
+          s.addEventListener('release', () => {
+            if (lock !== s) return;
+            lock = null;
+            // 기기가 스스로 풀었으면(절전 등) 조금 뒤 다시 잡는다 — 손님이 없는 동안에도 화면이 켜져 있게
+            if (want()) window.setTimeout(sync, 1000);
+          });
+          if (!want()) {
+            lock = null;
+            void s.release().catch(() => undefined);
+          }
         })
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => (pending = false));
     } else if (!want() && lock) {
       void lock.release().catch(() => undefined);
       lock = null;

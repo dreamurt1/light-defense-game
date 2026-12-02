@@ -52,5 +52,8 @@ describe('랜덤 이벤트 (2026-11-18)', () => {
     expect(resolveKind('gift', 0)).toBe('fireflies');
     expect(resolveKind('gift', 2)).toBe('gift');
     expect(resolveKind('lostParade', 0)).toBe('lostParade');
+    // 넓히는 길(반딧불 무리 빠짐)에 자비 없는 선물 → 길 잃은 주민 행렬 (2026-12-02)
+    expect(resolveKind('gift', 0, ['fireflies'])).toBe('lostParade');
+    expect(resolveKind('gift', 1, ['fireflies'])).toBe('gift');
   });
 });

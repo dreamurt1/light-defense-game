@@ -115,7 +115,7 @@ export function installRunBot(skill: number, seed: number, cap: number): void {
       let next = run;
       for (const id of ['spare_heart', 'lamp_oil']) {
         const def = GameData.shop.prep.find((p) => p.id === id);
-        if (def && canBuy(def, next, Progress.data.dust) === 'ok' && Progress.spendDust(def.price)) next = buyPrep(def, next, GameData.game.run.maxHearts);
+        if (def && canBuy(def, next, Progress.data.dust, GameData.game.run.maxHearts) === 'ok' && Progress.spendDust(def.price)) next = buyPrep(def, next, GameData.game.run.maxHearts);
       }
       if (next !== run) {
         RunState.run = next;

@@ -31,7 +31,7 @@ import { gearIcon, pawIcon, playIcon, podiumIcon, shopIcon, tutorialIcon } from 
 import { screenShell } from './common';
 import { avatarSrc, currentAvatarId, openAvatarPicker } from '../AvatarPicker';
 import { v3Icon } from '../v3Icons';
-import { installHomeFullscreenToggle } from '../fullscreen';
+import { installHomeFullscreenToggle, sheetOpen } from '../fullscreen';
 
 /** 둥근 버튼: 남색 유리 원 + 굵은 선 아이콘 + 아래 글자 (5절 둥근 배지 규칙) */
 function badge(label: string, icon: string, onClick: () => void, aria?: string): HTMLButtonElement {
@@ -97,6 +97,7 @@ export class HomeScreen {
     bus.on('progress:change', () => {
       this.renderRecord();
       this.renderAvatar();
+      this.renderContinue();
     });
     bus.on('ui:profile-change', () => {
       this.name.textContent = RunState.nickname;
@@ -153,6 +154,8 @@ export class HomeScreen {
     for (const t of ['pointerdown', 'keydown', 'wheel'] as const) addEventListener(t, () => (this.lastInput = Date.now()), { capture: true, passive: true });
     window.setInterval(() => {
       if (!isShowcase() || document.documentElement.dataset.screen !== 'home' || Date.now() - this.lastInput < IDLE_SWAP_MS) return;
+      // 창(운영자 칸·사진 고르기·첫 방문 창 등)이 열려 있으면 바꾸지 않는다 — 창 아래에서 이름·사진이 바뀌던 것(2026-12-02 점검)
+      if (sheetOpen()) return;
       this.lastInput = Date.now();
       this.nextGuest();
     }, 5000);
@@ -186,11 +189,16 @@ export class HomeScreen {
     this.news.show();
     this.renderInstall();
     this.renderAvatar();
+    this.renderContinue();
+    this.renderRecord();
+  }
+
+  /** '이어서 하기 (밤 n)' — 진행이 바뀔 때도(처음부터 다시 등) 다시 읽는다 */
+  private renderContinue(): void {
     const saved = Progress.tutorialDone ? savedRun() : null;
     this.continueBtn.hidden = !saved;
     this.el.classList.toggle('has-continue', !!saved);
     this.continueLabel.textContent = saved ? `이어서 하기 (밤 ${saved.night})` : '';
-    this.renderRecord();
   }
 
   private renderAvatar(): void {

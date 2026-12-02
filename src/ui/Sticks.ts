@@ -28,7 +28,8 @@ interface StickParts {
 interface StickHandlers {
   start?(): void;
   move(dx: number, dy: number): void;
-  end(): void;
+  /** released = 손가락을 실제로 뗐다(pointerup). 시스템이 가져감(pointercancel)·판 교체로 놓음은 false */
+  end(released: boolean): void;
 }
 
 /**
@@ -94,11 +95,13 @@ export class Sticks {
         this.light.el.classList.toggle('is-aiming', now);
         this.light.el.classList.toggle('is-cancel', this.aim.cancelling);
       },
-      end: () => {
+      end: (released) => {
         const r = this.aim.up();
         bus.emit('input:aim', { active: false, angle: this.aim.direction, power: this.aim.power });
         this.light.el.classList.remove('is-aiming', 'is-cancel');
         // 한 번 누름 = 한 발: 끌어 겨눴으면 그쪽으로, 끌지 않았으면 자동 조준, 끌었다 가운데로 되돌렸으면 취소
+        // 실제로 뗀 것만 쏜다 — 판이 바뀔 때·시스템 제스처로 손가락을 빼앗길 때 저절로 한 발 나가던 것(2026-12-02 점검)
+        if (!released) return;
         if (r?.kind === 'fire') bus.emit('input:fire', { angle: r.angle, power: r.power });
         else if (r?.kind === 'auto') bus.emit('input:fire', { angle: null });
       },
@@ -140,7 +143,7 @@ export class Sticks {
       if (!drag || (e && e.pointerId !== drag.id)) return;
       drag = null;
       reset();
-      on.end();
+      on.end(e?.type === 'pointerup');
     };
     const update = (e: PointerEvent) => {
       if (!drag || e.pointerId !== drag.id) return;
@@ -158,9 +161,14 @@ export class Sticks {
     parts.el.addEventListener('pointerdown', (e) => {
       if (drag) return;
       e.preventDefault();
+      // 붙잡기에 실패하면(그새 손가락이 떨어짐) 시작하지 않는다 — 잡힌 것으로 남아 스틱이 먹통이 되던 것(2026-12-02 점검)
+      try {
+        parts.el.setPointerCapture(e.pointerId);
+      } catch {
+        return;
+      }
       const rect = parts.base.getBoundingClientRect();
       drag = { id: e.pointerId, cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2, r: rect.width / 2 };
-      parts.el.setPointerCapture(e.pointerId);
       parts.el.classList.add('is-active');
       on.start?.();
       update(e);

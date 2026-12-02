@@ -7,7 +7,7 @@ import { bus } from '../../core/events';
 import type { Rng } from '../../core/rng';
 import { GameData, enemyById, type EnemyId, type StageDef } from '../../data';
 import type { Vec } from '../../systems/fan';
-import { planEvent, resolveKind, type PlannedEvent } from '../../systems/runEvents';
+import { planEvent, resolveKind, type EventMods, type PlannedEvent } from '../../systems/runEvents';
 import { carryItemIds } from '../../systems/unlocks';
 import type { EnemyField } from './EnemyField';
 import type { Items } from './Items';
@@ -52,7 +52,7 @@ export class RunEvents {
     }
     if (this.fired || !this.plan || progress < this.plan.atProgress) return;
     this.fired = true;
-    this.fire(resolveKind(this.plan.kind, this.host.mercyCount()));
+    this.fire(resolveKind(this.plan.kind, this.host.mercyCount(), (this.stage as { eventMods?: EventMods }).eventMods?.exclude));
   }
 
   private fire(kind: PlannedEvent['kind']): void {

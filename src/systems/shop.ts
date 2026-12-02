@@ -5,11 +5,12 @@
 import type { PrepDef } from '../data';
 import type { RunData } from './nightRun';
 
-export type BuyCheck = 'ok' | 'owned' | 'short';
+export type BuyCheck = 'ok' | 'owned' | 'short' | 'full';
 
-/** 살 수 있는지: 이미 가진 한 번짜리 / 별가루가 모자람 / 살 수 있음 */
-export function canBuy(def: PrepDef, run: RunData, dust: number): BuyCheck {
+/** 살 수 있는지: 이미 가진 한 번짜리 / 하트가 이미 가득(여분 하트 — 사도 늘지 않음, 2026-12-02 점검) / 별가루가 모자람 / 살 수 있음 */
+export function canBuy(def: PrepDef, run: RunData, dust: number, maxHearts = Infinity): BuyCheck {
   if (def.perRun === 1 && run.prep.includes(def.id)) return 'owned';
+  if (def.effect.hearts && run.hearts >= maxHearts) return 'full';
   if (dust < def.price) return 'short';
   return 'ok';
 }

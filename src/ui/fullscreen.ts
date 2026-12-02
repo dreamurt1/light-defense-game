@@ -100,7 +100,7 @@ function placeAboveStart(el: HTMLElement): void {
 }
 
 /** 설정·테스트·이야기 같은 창이 열려 있나 — 열려 있으면 안내를 띄우지 않는다(창 위에 겹쳐 보임, 2026-11-21 라이언) */
-function sheetOpen(): boolean {
+export function sheetOpen(): boolean {
   return [...document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]')].some((d) => !d.hidden && d.offsetParent !== null);
 }
 

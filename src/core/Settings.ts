@@ -75,7 +75,8 @@ export function loadSettings(storage?: Pick<Storage, 'getItem'>): SettingsData {
     return {
       ...DEFAULTS,
       ...parsed,
-      nickname: cleanNickname(parsed.nickname ?? DEFAULTS.nickname),
+      // 이름 칸이 글자가 아니면 그 칸만 기본값 — 전엔 예외로 설정 전체(쇼케이스·음량 등)가 기본값으로 돌아감(2026-12-02 점검)
+      nickname: cleanNickname(typeof parsed.nickname === 'string' ? parsed.nickname : DEFAULTS.nickname),
       bgmVolume: clamp01(parsed.bgmVolume, DEFAULTS.bgmVolume),
       sfxVolume: clamp01(parsed.sfxVolume, DEFAULTS.sfxVolume),
       phoneOrientation: PHONE_ORIENTATIONS.includes(parsed.phoneOrientation as PhoneOrientation) ? (parsed.phoneOrientation as PhoneOrientation) : 'auto',

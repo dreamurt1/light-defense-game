@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GameData } from '../src/data';
 import { morningAfter, newRunData, nightsCleared, parseRun, recordNight, runInfo, summarize, type NightOutcome } from '../src/systems/nightRun';
 import { clearRun, loadRun, RUN_SAVE_KEY, saveRun } from '../src/core/runSave';
-import { migrateProgressV1 } from '../src/core/Progress';
+import { migrateProgressV1, sanitizeProgress } from '../src/core/Progress';
 import { nightSeed } from '../src/systems/nightRules';
 
 // 2026-11-23 밤 나들이 v3 — 런 상태 (NIGHT_RUN.md 4-2·4-3·4-4절)
@@ -116,6 +116,21 @@ describe('진행 v1 → v2 (열려 있던 준비물·빛 색은 잃지 않게)',
     expect(p).toMatchObject({ tutorialDone: true, friends: ['tori'], bestNight: 4, bestScore: 0, dust: 0, cosmetics: ['dawn', 'mint'] });
     expect(migrateProgressV1({ cleared: ['stage-4', 'stage-3'] }).bestNight).toBe(6);
     expect(migrateProgressV1({}).bestNight).toBe(0);
+  });
+});
+
+describe('진행 저장 다듬기 (2026-12-02 점검 — 깨진 칸 하나로 예외·NaN이 나지 않게)', () => {
+  it('목록 칸은 글자 배열, 수 칸은 0 이상 유한수, 그 밖의 칸은 그대로', () => {
+    const p = sanitizeProgress({ tutorialDone: true, friends: 'tori', dust: '12', bestNight: -3, bestScore: 900, discovered: ['A1', 3], cosmetics: null, seenCuts: ['cut-tori'], runs: 'x', nightsKept: 4, photo: 7, avatar: { kind: 'preset', id: 'fox' } });
+    expect(p).toMatchObject({ tutorialDone: true, friends: [], dust: 0, bestNight: 0, bestScore: 900, discovered: ['A1'], cosmetics: [], seenCuts: ['cut-tori'], nightsKept: 4, avatar: { kind: 'preset', id: 'fox' } });
+    expect(p.runs).toBeUndefined();
+    expect(p.photo).toBeUndefined();
+    expect(sanitizeProgress(null)).toEqual(sanitizeProgress({}));
+    expect(sanitizeProgress([1, 2]).friends).toEqual([]);
+  });
+  it('멀쩡한 저장은 그대로', () => {
+    const ok = { tutorialDone: true, friends: ['tori'], demo: false, bestNight: 7, bestScore: 12345, dust: 31, discovered: ['A1', 'B2'], cosmetics: ['mint'], seenCuts: [], runs: 5, nightsKept: 20, calms: 1, completeWins: 2, profileSet: true, photo: 'data:image/jpeg;base64,AA' };
+    expect(sanitizeProgress(JSON.parse(JSON.stringify(ok)))).toEqual(ok);
   });
 });
 
